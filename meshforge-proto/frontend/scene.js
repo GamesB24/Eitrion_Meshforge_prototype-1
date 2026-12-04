@@ -47,6 +47,7 @@ export function bakeObject(root, name) {
     const mats = window.__meshforge?.mats;
     const triCount = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
     if (mats && (p.material?.userData?.chibili || p.material?.userData?.mfTexture)) mats.adopt(mesh, [{ material: p.material, triStart: 0, triCount }]);
+    mats?.claimImported?.(mesh);
     return mesh;
   };
   if (parts.length === 1) { const mesh = make(parts[0]); mesh.name = name || parts[0].name || 'object'; return mesh; }

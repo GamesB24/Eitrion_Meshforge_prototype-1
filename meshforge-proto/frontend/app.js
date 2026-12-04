@@ -20,6 +20,7 @@ import { geometryFromHead } from './progdraw.js';
 import { createBus } from './bus.js';
 import { publicComponents } from './components.js';
 import { applyMaterialEvent, createProgramActions } from './progmat.js';
+import { createDynamicActions } from './dynmat.js';
 import { initPlugins } from './plugins.js';
 import { installGameplay } from './gameplay.js';
 import { cameraFarForSpan, landscapeSendScale, DEFAULT_CAMERA_FAR } from './playrules.js';
@@ -179,7 +180,7 @@ function applyShading() {
     if (!o.isMesh || o.userData.isOverlay) return;
     o.userData.orig ??= o.material;
     if (state.shading === 'chibili' && mats) mats.apply(o, true);
-    else if (mats?.hasProgram?.(o)) mats.apply(o, false);
+    else if (mats?.hasProgram?.(o) || mats?.hasDynamic?.(o)) mats.apply(o, false);
     else {
       mats?.apply(o, false);
       const orig = o.userData.orig;
@@ -737,7 +738,7 @@ window.__meshforge.sceneIO = sceneIO;
 
 // ---------- v7: Chibili materials, Shader / UV workspaces, camera API ----------
 mats = createMaterials({ scene, canvas, renderer, camera: () => camera, editor, meshes: () => editor.debug.meshes(), status: (m) => { $('progMsg').textContent = m; },
-  updateInfo: () => updateInfo(), isChibili: () => state.shading === 'chibili', ensureUV: (m) => window.__mfEnsureUV?.(m), onTextureChange: (m) => window.__mfUV?.textureChanged(m),
+  updateInfo: () => updateInfo(), isChibili: () => state.shading === 'chibili', shading: () => state.shading, matcap: () => MAT.matcap.matcap, ensureUV: (m) => window.__mfEnsureUV?.(m), onTextureChange: (m) => window.__mfUV?.textureChanged(m),
   open2D: () => setWorkspace('uv'), paintTexDab: (...a) => window.__mfUV?.paintDab(...a) });
 editor.debug.mats = mats;
 const _sel = editor.select; // keep the material panel in sync with the selection
@@ -871,7 +872,12 @@ window.__meshforge.uv = uvEd;
 
 // ---------- v7 rigging
 const rig = createRig({ scene, editor, getModel: () => model, camera: () => camera, status: (m) => { $('progMsg').textContent = m; }, exportMaterial: (m, g) => mats?.exportMaterial(m, g) });
-window.__mfAfterGLB = (m) => { const n = rig.attach(m); if (n) { setWorkspace('gen'); $('progMsg').textContent = `Rig loaded: ${rig.info().bones.length} bones, ${rig.info().clips.length} clip(s). Play it in Rig & animation (right panel)`; } };
+window.__mfAfterGLB = (m) => {
+  const claimed = mats?.claimImported?.(m) || 0;
+  if (claimed) applyShading();
+  const n = rig.attach(m);
+  if (n) { setWorkspace('gen'); $('progMsg').textContent = `Rig loaded: ${rig.info().bones.length} bones, ${rig.info().clips.length} clip(s). ${claimed ? 'The face panel is a Dynamic Material on the blank expression.' : 'Play it in Rig & animation (right panel)'}`; }
+};
 window.__mfBlockMode = (m, mode) => rig.blockMode(m, mode);
 window.__mfSkipExport = (m) => rig.skipExport(m);
 window.__mfExtendExport = (g, o) => rig.extendExport(g, o);
@@ -1155,7 +1161,10 @@ const programActions = createProgramActions({
   session: () => window.MeshForge.agentSession,
   bus: meshBus,
 });
-Object.assign(agentActions, programActions);
+const dynamicActions = createDynamicActions({
+  mats, bus: meshBus, findMesh: findSceneNode, selected: () => editor.debug.E?.mesh || editor.sel,
+});
+Object.assign(agentActions, programActions, dynamicActions);
 const materialListeners = new Set();
 function applyNamedMaterialEvent(name, data) {
   const now = mats.clockNow();
@@ -1170,7 +1179,7 @@ meshBus.on('component:material', (msg) => {
     if (msg.state) programActions.setMaterialState(msg.actorId || msg.materialId, msg.state, { blendMs: msg.blendMs || 0, slot: msg.slot });
   } catch { /* a missing material stays a data reference until it exists */ }
 });
-Object.assign(window.MeshForge, programActions, {
+Object.assign(window.MeshForge, programActions, dynamicActions, {
   undo: () => editor.undo(), redo: () => editor.redo(),
   addTestHead: () => addTestHead().userData.sceneId,
   materialEvents: {
@@ -1244,7 +1253,16 @@ window.__mfStampObject = (entry, node) => {
     playHost.tick(dt);
   };
 }
-canvas.addEventListener('dblclick', () => { if (editor.mode === 'object' && editor.sel) window.__mfOpenScript?.(editor.sel); });
+canvas.addEventListener('dblclick', (e) => {
+  if (editor.mode !== 'object') return;
+  const rect = canvas.getBoundingClientRect();
+  const rc = new THREE.Raycaster();
+  rc.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+  const hit = rc.intersectObjects(editor.debug.meshes(), false).find((h) => h.object?.isMesh && !h.object.userData.isOverlay);
+  const dynId = hit ? mats?.dynamicIdAt?.(hit.object, hit.faceIndex) : '';
+  if (dynId) { window.__mfOpenDynamic?.(dynId); return; }
+  if (editor.sel) window.__mfOpenScript?.(editor.sel);
+});
 Object.assign(ACTIONS, {
   saveproj: () => recover.save(), saveas: () => recover.saveAs(), autosave: () => recover.chooseFolder(),
   openproj: () => { const input = document.createElement('input'); input.type = 'file'; input.accept = '.mfproj,.glb,.gltf,.obj,.json'; input.onchange = async () => { const f = input.files[0]; if (!f) return; if (/\.mfproj$/i.test(f.name)) await openProjectBytes(await f.arrayBuffer()); else $('sceneFile').onchange({ target: { files: [f], value: '' } }); }; input.click(); },

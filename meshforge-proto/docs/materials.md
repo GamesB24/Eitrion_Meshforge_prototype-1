@@ -13,6 +13,9 @@ The strip along the bottom of the **Shader** and **UV** tabs shows every materia
 ## Textures
 *Texture ▸ Create texture* makes a named canvas texture at 512, 1024 or 2048 px. It can start from the material colours or from blank white. If the mesh has no UVs, MeshForge runs Smart UV Project first. Paint the texture in 3D with the brush, or click *Paint in 2D view…* to open the split view (docs/uv.md). Undo works for every stroke. Export embeds the texture in the GLB, or saves it as `<name>.png` with the OBJ+MTL.
 
+## Dynamic materials
+A dynamic material is drawn by a program, with no texture. **＋ Dynamic** adds one. The built-in Face program has blank, smile, confused, error, and oh. Double-click the slot, the swatch, or the material on the object to edit it. A file material named `Bot-face_Dynamic_Mat` becomes one of these on import, starting at blank. See docs/dynamic-material.md.
+
 ## Programmable materials
 A programmable material is a general asset, not a face-only shader. Add one from **＋ Programmable** in the material library (Add New Material) or pick the Programmable type. It is also its own content-browser type: double-click it to edit, or drag it onto a mesh. In Edit Mode, select faces and Assign to put it on one slot. See docs/programmable.md.
 

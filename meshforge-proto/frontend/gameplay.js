@@ -760,6 +760,7 @@ export function installGameplay(ctx) {
   function openShader(materialId) {
     const def = ctx.mats?.byId?.(materialId);
     if (!def) return;
+    if (def.kind === 'dynamic') { window.__mfOpenDynamic?.(materialId); return; }
     editorUi.open({
       id: 'mat:' + materialId, title: def.name + ' shader', language: 'glsl', kind: 'material', refresh: true,
       source: def.glsl || '', paramsText: JSON.stringify(def.params || [], null, 2), owner: { materialId },

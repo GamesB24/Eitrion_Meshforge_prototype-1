@@ -190,7 +190,10 @@ export async function activate(mf) {
   };
   const bus = mf.api.bus;
   if (bus?.on) {
-    bus.on('ai:material', (body) => pluginPost(mf, 'material', body));
+    bus.on('ai:material', (body) => {
+      if (body?.kind === 'dynamic') return { ok: true, dynamic: true };
+      return pluginPost(mf, 'material', body);
+    });
     bus.on('ai:script', (body) => pluginPost(mf, 'script', body));
     bus.on('ai:brain', (body) => brainCommand(mf, body));
   }

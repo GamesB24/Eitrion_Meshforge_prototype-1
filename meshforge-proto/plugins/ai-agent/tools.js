@@ -36,6 +36,9 @@ export const TOOLS = [
   { name: 'listMaterialStates', description: 'List named states on a programmable material.', parameters: { type: 'object', properties: { target: { type: 'string' }, slot: { type: 'number' } }, required: ['target'] } },
   { name: 'setMaterialState', description: 'Blend a programmable material to a named state. This does not create an undo step.', parameters: { type: 'object', properties: { target: { type: 'string' }, name: { type: 'string' }, blendMs: { type: 'number' }, slot: { type: 'number' } }, required: ['target', 'name'] } },
   { name: 'saveMaterialState', description: 'Save the current parameter values as a named state. One undo step.', parameters: { type: 'object', properties: { target: { type: 'string' }, name: { type: 'string' }, slot: { type: 'number' } }, required: ['target', 'name'] } },
+  { name: 'setDynamicMaterial', description: 'Set a dynamic material on an object or by material name. Params include expression, talking, speech, colours, and UV alignment. Emits ai:material. Live change, not an undo step.', parameters: { type: 'object', properties: { target: { type: 'string' }, params: { type: 'object' } }, required: ['target'] } },
+  { name: 'setExpression', description: 'Set a dynamic material expression: blank, smile, confused, error, or oh. Emits ai:material.', parameters: { type: 'object', properties: { target: { type: 'string' }, name: { type: 'string' } }, required: ['target', 'name'] } },
+  { name: 'listExpressions', description: 'List dynamic material expressions.', parameters: obj },
   { name: 'listScriptables', description: 'List actors, blueprints, and programmable materials that can hold a script.', parameters: obj },
   { name: 'getScript', description: 'Read one script or a programmable material GLSL snippet.', parameters: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
   { name: 'setScript', description: 'Set a gameplay script on an actor. One undo step. The script is sandboxed and cannot touch the page.', parameters: { type: 'object', properties: { id: { type: 'string' }, source: { type: 'string' } }, required: ['id', 'source'] } },
@@ -225,6 +228,18 @@ export async function runTool(ctx, name, args = {}) {
     if (name === 'saveMaterialState') {
       const r = actions.saveMaterialState(args.target, args.name, { slot: args.slot });
       return { ok: !!r?.ok, summary: summary(r?.ok ? `saved state ${r.state}` : (r?.error || 'could not save')), text: JSON.stringify(r) };
+    }
+    if (name === 'setDynamicMaterial') {
+      const r = actions.setDynamicMaterial?.(args.target || args.objectId || args.materialName || args.id, args.params || args);
+      return { ok: !!r?.ok, summary: summary(r?.ok ? `set dynamic material ${r.name}` : (r?.error || 'could not set dynamic material')), text: JSON.stringify(r) };
+    }
+    if (name === 'setExpression') {
+      const r = actions.setExpression?.(args.target || args.objectId || args.id, args.name || args.expression);
+      return { ok: !!r?.ok, summary: summary(r?.ok ? `set expression ${r.expression}` : (r?.error || 'could not set expression')), text: JSON.stringify(r) };
+    }
+    if (name === 'listExpressions') {
+      const r = actions.listExpressions?.() || { ok: false, error: 'No dynamic material API' };
+      return { ok: !!r.ok, summary: summary(r.ok ? `listed ${(r.expressions || []).length} expressions` : (r.error || 'no expressions')), text: JSON.stringify(r) };
     }
     if (name === 'listScriptables') {
       const list = actions.listScriptables?.() || [];
