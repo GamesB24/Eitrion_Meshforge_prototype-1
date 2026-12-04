@@ -12,7 +12,7 @@ const activators = new Set();
 let seq = 1;
 let onCommand = null;
 const CATS = ['building', 'tree', 'prop', 'character'];
-const EXTRA_LABELS = { program: 'Programmable', blueprint: 'Blueprints', script: 'Scripts', level: 'Level' };
+const EXTRA_LABELS = { program: 'Programmable', dynamic: 'Dynamic', blueprint: 'Blueprints', script: 'Scripts', level: 'Level' };
 
 export function setBrowserExtras(list, source = 'default') {
   extraBuckets.set(source, Array.isArray(list) ? list.slice() : []);

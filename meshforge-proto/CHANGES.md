@@ -1,3 +1,14 @@
+# Dynamic material
+
+A dynamic material is a procedural ShaderMaterial. It has no texture. The first program is the companion face: blank, smile, confused, error, and oh, plus talking and a speech level, face colour, and background colour. UV alignment is offset, scale, rotation, and flip, or a planar projection from object-space coordinates (axis, centre, and size). Flip V starts on, because the companion panel’s UVs run from the top. The face stays unlit in solid, matcap, wire, and Chibili. Other slots follow the shading mode. Skinning uses the same bone path as the other materials.
+
+Double-click a dynamic material in the slot list, on the material name, in the library, or on the object in the viewport. The options window edits the live look.
+
+Importing a material named `Bot-face_Dynamic_Mat` replaces that slot with a dynamic material on the blank expression. `bot bogy` stays a normal material. The spec is saved in `.mfproj`. `setDynamicMaterial`, `setExpression`, and `listExpressions` are on `MeshForge.actions` and emit `ai:material`. See docs/dynamic-material.md.
+
+## Tested
+Node tests for the face program, UV maths, the import plan, project JSON, and the agent tools. A headless Chrome pass loads the private companion GLB from outside the repo, checks the blank face and the untouched body material, saves one screenshot per expression outside the repo, and restores a saved material list. A full `.mfproj` zip was not opened again in the browser. Object-coordinate alignment was checked in the node tests, not on the live mesh. Not tested on Windows, on a real GPU, or with a real mouse. The private GLB and those screenshots are not in this repository.
+
 # Actor components
 
 Actors and blueprints can carry components: mesh, collision, material, behaviour, AI brain, and voice. They are saved in the `.mfproj` (`scene.json` for actors, `scripts.json` for blueprints) and edited from the Actor panel or from `MeshForge.listComponents`, `addComponent`, `removeComponent`, and `setComponent`. Behaviours are data (wander, patrol, follow, face target, idle) and run during Play. The brain may drive its own actor during Play only through a whitelist of actor commands and the existing AI Agent providers. It cannot run arbitrary code. Voice uses the Web Speech API, is off by default, and sends `onHear` / `onSpeak` to scripts.

@@ -8,6 +8,9 @@ import { createColorWheel } from './colorwheel.js';
 import { PRESET_IDS, blankSpec, clonePreset, currentParamList, exportSpec, runtime, sampleRuntime, saveState, setParam, setState, shaderKey } from './progmat.js';
 import { makeProgramMaterial, rememberSlots, syncProgramMaterial, uvForSlot } from './progdraw.js';
 import { mountProgramUi } from './progview.js';
+import { makeDynamicMaterial, syncDynamicMaterial } from './dyndraw.js';
+import { mountDynamicUi } from './dynview.js';
+import { FACE_MATERIAL_NAME, applyDynamicPatch, boundsOfSlot, defaultDynamic, exportDynamic, uvFromBounds } from './dynmat.js';
 import { setBrowserExtras } from './content.js';
 
 export const DEFAULT_MATERIALS = [
@@ -75,6 +78,16 @@ export function createMaterials(ctx) {
     mesh.add(o); r.outline = o; return o;
   }
   // called by the app's applyShading for every mesh
+  function ensureDyn(mesh, index, def) {
+    const r = rt(mesh);
+    const key = 'dyn:' + (def.program || 'face');
+    const slot = (r.dyn ||= [])[index];
+    if (slot && slot.key === key && slot.mat) return slot.mat;
+    if (slot?.mat) slot.mat.dispose();
+    const mat = makeDynamicMaterial(def);
+    r.dyn[index] = { key, mat };
+    return mat;
+  }
   function ensureProgramMat(mesh, index, def) {
     const r = rt(mesh);
     const key = shaderKey(def);
@@ -104,6 +117,20 @@ export function createMaterials(ctx) {
     const slot = (rt(mesh).prog ||= [])[index];
     if (slot) slot.error = mat.userData.compileError || '';
   }
+  function syncDynamics(mesh, time) {
+    const mf = mfOf(mesh);
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mf.slots.forEach((id, i) => {
+      const d = defFor(mesh, id);
+      if (d.kind !== 'dynamic') return;
+      const mat = list[i]?.userData?.mfDynamic && (rt(mesh).dyn?.[i]?.key === 'dyn:' + (d.program || 'face')) ? list[i] : ensureDyn(mesh, i, d);
+      if (list[i] !== mat) {
+        if (Array.isArray(mesh.material)) mesh.material[i] = mat;
+        else mesh.material = mat;
+      }
+      syncDynamicMaterial(mat, d, time);
+    });
+  }
   function syncPrograms(mesh, time) {
     const mf = mfOf(mesh);
     const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -118,25 +145,51 @@ export function createMaterials(ctx) {
       syncOneProgram(mesh, i, mat, d, time);
     });
   }
+  function modeMat(mesh, index, mode, def) {
+    const r = rt(mesh);
+    const bag = (r.modes ||= []);
+    const row = bag[index] || (bag[index] = {});
+    if (mode === 'wire') {
+      const m = row.wire || (row.wire = new THREE.MeshBasicMaterial({ wireframe: true }));
+      m.color.set(def.color || '#888888');
+      m.name = def.name || '';
+      return m;
+    }
+    const tex = ctx.matcap?.() || null;
+    const m = row.matcap || (row.matcap = new THREE.MeshMatcapMaterial({ matcap: tex, side: THREE.DoubleSide }));
+    if (tex && m.matcap !== tex) m.matcap = tex;
+    m.color.set(def.color || '#ffffff');
+    m.name = def.name || '';
+    return m;
+  }
   function applyMixed(mesh) {
     const mf = mfOf(mesh), r = rt(mesh);
+    const mode = ctx.shading?.() || 'solid';
+    const dynamic = hasDynamic(mesh);
     const list = mf.slots.map((id, i) => {
       const d = defFor(mesh, id);
       if (d.kind === 'program') return ensureProgramMat(mesh, i, d);
+      if (d.kind === 'dynamic') return ensureDyn(mesh, i, d);
+      if (dynamic && mode === 'wire') return modeMat(mesh, i, 'wire', d);
+      if (dynamic && mode === 'matcap') return modeMat(mesh, i, 'matcap', d);
       const stds = (r.std ||= []);
-      const std = stds[i] || (stds[i] = new THREE.MeshStandardMaterial({ color: d.color || '#cccccc', roughness: 0.6, metalness: 0, side: THREE.DoubleSide }));
+      const std = stds[i] || (stds[i] = new THREE.MeshStandardMaterial({ color: d.color || '#cccccc', roughness: d.roughness ?? 0.6, metalness: d.metalness ?? 0, side: THREE.DoubleSide }));
       std.color.set(d.color || '#cccccc');
+      std.roughness = d.roughness ?? 0.6;
+      std.metalness = d.metalness ?? 0;
       std.name = d.name || '';
       return std;
     });
     if (list.length > 1) { applyGroups(mesh.geometry, list.length); mesh.geometry.userData.mfGK = groupKey(mesh); }
     mesh.material = list.length === 1 ? list[0] : list;
-    syncPrograms(mesh, clock.getElapsedTime());
+    const time = clock.getElapsedTime();
+    syncPrograms(mesh, time);
+    syncDynamics(mesh, time);
     return mesh.material;
   }
   function apply(mesh, on) {
     const r = RT.get(mesh);
-    if (!on) { if (r?.outline) r.outline.visible = false; if (hasProgram(mesh)) return applyMixed(mesh); return null; }
+    if (!on) { if (r?.outline) r.outline.visible = false; if (hasProgram(mesh) || hasDynamic(mesh)) return applyMixed(mesh); return null; }
     const mf = mfOf(mesh), inst = instFor(mesh);
     if (mf.albedo === 'texture' && r?.tex) { mesh.material = inst[0]; }
     else if (inst.length > 1) { applyGroups(mesh.geometry, inst.length); mesh.geometry.userData.mfGK = groupKey(mesh); mesh.material = inst; }
@@ -146,13 +199,32 @@ export function createMaterials(ctx) {
     return mesh.material;
   }
   const groupKey = (mesh) => `${triCount(mesh.geometry)}/${mfOf(mesh).slots.length}`;
-  function outlineOn(mesh) { const d = defFor(mesh, mfOf(mesh).slots[0]); if (d.outline === 'off') return false; if (d.outline === 'on') return true; return CHIBILI.outline && d.kind !== 'sky'; }
+  function outlineOn(mesh) {
+    const mf = mfOf(mesh), first = defFor(mesh, mf.slots[0]);
+    if (first.kind === 'dynamic') {
+      const rest = mf.slots.slice(1).map((id) => defFor(mesh, id)).filter((d) => d.kind !== 'dynamic');
+      if (!rest.length) return false;
+      if (rest.every((d) => d.outline === 'off' || d.kind === 'sky')) return false;
+      return !!CHIBILI.outline;
+    }
+    if (first.outline === 'off') return false;
+    if (first.outline === 'on') return true;
+    return CHIBILI.outline && first.kind !== 'sky';
+  }
   function syncMesh(mesh, time) {
     const mf = mfOf(mesh), r = rt(mesh), geo = mesh.geometry, L = lightDir();
     const texOn = mf.albedo === 'texture' && r.tex;
     const hasCol = !!geo.attributes.color;
     r.inst.forEach((m, i) => {
       const id = mf.slots[i], d = defFor(mesh, id);
+      if (d.kind === 'dynamic') {
+        const dm = ensureDyn(mesh, i, d);
+        if (r.inst[i] !== dm) r.inst[i] = dm;
+        if (Array.isArray(mesh.material)) mesh.material[i] = dm;
+        else if (i === 0 && mesh.material !== dm) mesh.material = dm;
+        syncDynamicMaterial(dm, d, time);
+        return;
+      }
       if (d.kind === 'program') {
         const pm = ensureProgramMat(mesh, i, d);
         if (r.inst[i] !== pm) r.inst[i] = pm;
@@ -161,7 +233,7 @@ export function createMaterials(ctx) {
         syncOneProgram(mesh, i, pm, d, time);
         return;
       }
-      if (m?.userData?.mfProgram) {
+      if (m?.userData?.mfProgram || m?.userData?.mfDynamic) {
         r.inst[i] = makeChibiliMaterial();
         m = r.inst[i];
         if (Array.isArray(mesh.material)) mesh.material[i] = m;
@@ -184,7 +256,12 @@ export function createMaterials(ctx) {
     for (const mesh of live) {
       if (!mesh.parent && !mesh.userData.mfKeep) { continue; }
       const r = RT.get(mesh); if (!r) continue;
-      if (!chib) { if (hasProgram(mesh)) syncPrograms(mesh, t); if (r.outline) r.outline.visible = false; continue; }
+      if (!chib) {
+        if (hasProgram(mesh)) syncPrograms(mesh, t);
+        if (hasDynamic(mesh)) syncDynamics(mesh, t);
+        if (r.outline) r.outline.visible = false;
+        continue;
+      }
       const inst = r.inst; if (!inst.length) continue;
       const isOurs = Array.isArray(mesh.material) ? mesh.material[0] === inst[0] : mesh.material === inst[0];
       if (!isOurs) { if (r.outline) r.outline.visible = false; continue; }
@@ -270,6 +347,92 @@ export function createMaterials(ctx) {
     thumbs.delete(id); renderUI(true); return true;
   }
   function hasProgram(mesh) { return !!mesh?.userData?.mf?.slots?.some((id) => byId(id)?.kind === 'program'); }
+  function hasDynamic(mesh) { return !!mesh?.userData?.mf?.slots?.some((id) => byId(id)?.kind === 'dynamic'); }
+  function touchDynamic() {
+    const t = clock.getElapsedTime();
+    for (const mesh of live) {
+      if (!hasDynamic(mesh)) continue;
+      if (ctx.isChibili()) syncMesh(mesh, t);
+      else syncDynamics(mesh, t);
+    }
+  }
+  function patchDynamic(id, params) {
+    const result = applyDynamicPatch(byId(id), params);
+    if (!result.ok) { if (result.error) status(result.error); return result; }
+    thumbs.delete(id);
+    touchDynamic();
+    renderUI(true);
+    return result;
+  }
+  function slotsFromGeometry(geo) {
+    const nt = triCount(geo);
+    const s = new Uint16Array(nt);
+    for (const g of geo.groups || []) {
+      const a = Math.floor((g.start || 0) / 3);
+      const b = Math.min(nt, a + Math.floor((g.count || 0) / 3));
+      const mi = g.materialIndex || 0;
+      for (let t = a; t < b; t++) s[t] = mi;
+    }
+    return s;
+  }
+  function reuseSpec(spec) {
+    if (spec?.id && byId(spec.id)) return byId(spec.id);
+    return create({ ...JSON.parse(JSON.stringify(spec)) });
+  }
+  function plainFromMaterial(mat) {
+    const color = mat?.color?.isColor ? '#' + mat.color.getHexString() : '#cccccc';
+    return { name: mat?.name || 'Imported', color, shade: '#5b4a7a', roughness: mat?.roughness ?? 0.5, metalness: mat?.metalness ?? 0 };
+  }
+  function claimOne(mesh) {
+    if (!mesh?.isMesh || mesh.userData?.isOverlay) return 0;
+    const list = Array.isArray(mesh.material) ? mesh.material : (mesh.material ? [mesh.material] : []);
+    if (!list.length) return 0;
+    if (mesh.userData.mf?.slots?.some((id) => byId(id)?.kind === 'dynamic')) return 0;
+    const named = list.some((m) => m?.name === FACE_MATERIAL_NAME || m?.userData?.chibili?.kind === 'dynamic');
+    if (!named) return 0;
+    const tri = slotsFromGeometry(mesh.geometry);
+    const positions = mesh.geometry.attributes?.position?.array || null;
+    const index = mesh.geometry.index?.array || null;
+    const mfSlots = [];
+    let made = 0;
+    for (let i = 0; i < list.length; i++) {
+      const mat = list[i];
+      const saved = mat?.userData?.chibili;
+      if (saved?.kind === 'dynamic') { mfSlots.push(reuseSpec(saved).id); made++; continue; }
+      if (mat?.name === FACE_MATERIAL_NAME) {
+        const spec = defaultDynamic({ name: mat.name || 'Dynamic Material' });
+        spec.expression = 'blank';
+        spec.talking = false;
+        spec.uv = positions ? uvFromBounds(boundsOfSlot(positions, index, tri, i)) : spec.uv;
+        mfSlots.push(create(spec).id);
+        made++;
+        continue;
+      }
+      if (saved?.id && saved.name && saved.kind !== 'program') { mfSlots.push(reuseSpec(saved).id); continue; }
+      mfSlots.push(create(plainFromMaterial(mat)).id);
+    }
+    setSlots(mesh.geometry, tri);
+    mesh.userData.mfOrig = list.slice();
+    mesh.userData.mf = { slots: mfSlots, active: Math.max(0, mfSlots.findIndex((id) => byId(id)?.kind === 'dynamic')), albedo: 'material', vcol: false };
+    return made;
+  }
+  function claimImported(root) {
+    if (!root) return 0;
+    let n = 0;
+    const visit = (o) => { n += claimOne(o); };
+    if (root.traverse) root.traverse(visit);
+    else visit(root);
+    if (n) renderUI(true);
+    return n;
+  }
+  function dynamicIdAt(mesh, faceIndex) {
+    if (!mesh?.isMesh || faceIndex == null) return '';
+    const slots = getSlots(mesh.geometry, false);
+    const mf = mesh.userData?.mf?.slots;
+    if (!slots || !mf || faceIndex >= slots.length) return '';
+    const id = mf[slots[faceIndex]];
+    return byId(id)?.kind === 'dynamic' ? id : '';
+  }
   function setActive(id) { if (byId(id)) { activeId = id; renderUI(); } }
   function libJSON() { return JSON.parse(JSON.stringify(lib)); }
   function loadLib(arr, { replace = false } = {}) {
@@ -317,6 +480,13 @@ export function createMaterials(ctx) {
 
   // ---------- export / import ----------
   function stdFrom(def, extra = {}) {
+    if (def.kind === 'dynamic') {
+      const color = def.background || def.color || '#14181f';
+      const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.6, metalness: 0, ...extra });
+      m.name = def.name || def.id || 'Dynamic Material';
+      m.userData = { chibili: exportDynamic(def) };
+      return m;
+    }
     const program = def.kind === 'program';
     const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(program ? (def.pbr?.color || def.color || '#cccccc') : (def.kind === 'sky' ? (def.bottom || def.color) : def.color || '#cccccc')), roughness: program ? (def.pbr?.roughness ?? 0.55) : 0.6, metalness: program ? (def.pbr?.metalness ?? 0) : 0, ...extra });
     if (program && def.pbr?.emissive) { m.emissive = new THREE.Color(def.pbr.emissive); m.emissiveIntensity = def.pbr.emissiveIntensity ?? 1; }
@@ -363,13 +533,14 @@ export function createMaterials(ctx) {
   const thumbs = new Map();
   const libEl = document.createElement('div'); libEl.id = 'matLib'; libEl.className = 'matlib'; libEl.hidden = true;
   libEl.innerHTML = `<div class="mlhead"><button id="mlFold" class="mlfold" title="Collapse / expand">▾</button><b>Material Library</b><span class="mlhint">drag a swatch onto an object · Edit Mode: drop on a face</span><span class="grow"></span>
-    <button data-ml="new" title="Add New Material">＋ New</button><button data-ml="program" title="Add New Material: programmable">＋ Programmable</button><button data-ml="dup" title="Duplicate the active material">⧉ Duplicate</button><button data-ml="ren" title="Rename (or double-click a swatch)">✎ Rename</button><button data-ml="del" title="Delete the active material">🗑 Delete</button><button data-ml="assign" class="acc" title="Assign to the selected object, or to the selected faces in Edit Mode">Assign</button></div>
+    <button data-ml="new" title="Add New Material">＋ New</button><button data-ml="program" title="Add New Material: programmable">＋ Programmable</button><button data-ml="dynamic" title="Add New Material: dynamic">＋ Dynamic</button><button data-ml="dup" title="Duplicate the active material">⧉ Duplicate</button><button data-ml="ren" title="Rename (or double-click a swatch)">✎ Rename</button><button data-ml="del" title="Delete the active material">🗑 Delete</button><button data-ml="assign" class="acc" title="Assign to the selected object, or to the selected faces in Edit Mode">Assign</button></div>
     <div class="mlgrid" id="mlGrid"></div>`;
   vp.appendChild(libEl);
   const menu = document.createElement('div'); menu.className = 'mlmenu'; menu.hidden = true; document.body.appendChild(menu);
   function libAction(a, id = activeId) {
     if (a === 'new') return create({ name: 'Material', color: brush.color || '#d0d0d0' });
     if (a === 'program') return createProgram();
+    if (a === 'dynamic') return createDynamic();
     if (a === 'dup') return duplicate(id);
     if (a === 'ren') { const m = byId(id); const n = prompt('Material name', m?.name); if (n) rename(id, n); return; }
     if (a === 'del') return remove(id);
@@ -387,19 +558,29 @@ export function createMaterials(ctx) {
   function renderLib() {
     const grid = $('mlGrid'); if (!grid) return;
     grid.innerHTML = lib.map((m) => {
-      if (!thumbs.has(m.id)) thumbs.set(m.id, m.kind === 'program' ? programThumb(m) : renderSwatch(m));
+      if (!thumbs.has(m.id)) thumbs.set(m.id, m.kind === 'program' ? programThumb(m) : (m.kind === 'dynamic' ? dynamicThumb(m) : renderSwatch(m)));
       return `<div class="mlsw ${m.id === activeId ? 'on' : ''}" draggable="true" data-id="${esc(m.id)}" title="${esc(m.name)}${m.kind && m.kind !== 'toon' ? ` (${m.kind})` : ''} · drag onto an object"><img src="${thumbs.get(m.id)}" alt="" draggable="false"><span>${esc(m.name)}</span></div>`;
     }).join('');
     grid.querySelectorAll('.mlsw').forEach((el) => {
       const id = el.dataset.id;
       el.onclick = () => setActive(id);
-      el.ondblclick = () => { if (byId(id)?.kind === 'program') programUi.open(id); else libAction('ren', id); };
-      el.oncontextmenu = (e) => { e.preventDefault(); setActive(id); menu.innerHTML = ['new:New material', 'program:Programmable material', 'dup:Duplicate', 'ren:Rename…', 'assign:Assign to selection', 'del:Delete'].map((s) => `<button data-a="${s.split(':')[0]}">${s.split(':')[1]}</button>`).join('');
+      el.ondblclick = () => { const kind = byId(id)?.kind; if (kind === 'dynamic') dynUi.open(id); else if (kind === 'program') programUi.open(id); else libAction('ren', id); };
+      el.oncontextmenu = (e) => { e.preventDefault(); setActive(id); menu.innerHTML = ['new:New material', 'program:Programmable material', 'dynamic:Dynamic material', 'dup:Duplicate', 'ren:Rename…', 'assign:Assign to selection', 'del:Delete'].map((s) => `<button data-a="${s.split(':')[0]}">${s.split(':')[1]}</button>`).join('');
         Object.assign(menu.style, { left: e.clientX + 'px', top: (e.clientY - 150) + 'px' }); menu.hidden = false;
         menu.querySelectorAll('button').forEach((b) => b.onclick = () => { menu.hidden = true; libAction(b.dataset.a, id); }); };
       el.ondragstart = (e) => { e.dataTransfer.setData('text/x-mf-material', id); e.dataTransfer.setData('text/plain', 'mf-material:' + id); e.dataTransfer.effectAllowed = 'copy'; setActive(id); };
     });
-    setBrowserExtras(lib.filter((m) => m.kind === 'program').map((m) => ({ id: 'prog_' + m.id, name: m.name, category: 'program', materialId: m.id, title: 'Programmable material. Double-click edits the shader.' })), 'materials');
+    setBrowserExtras(lib.filter((m) => m.kind === 'program' || m.kind === 'dynamic').map((m) => (m.kind === 'dynamic'
+      ? { id: 'dyn_' + m.id, name: m.name, category: 'dynamic', materialId: m.id, title: 'Dynamic material. Double-click opens the options.' }
+      : { id: 'prog_' + m.id, name: m.name, category: 'program', materialId: m.id, title: 'Programmable material. Double-click edits the shader.' })), 'materials');
+  }
+  function dynamicThumb(m) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = m.background || m.color || '#14181f'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = m.faceColor || '#f4f7fb';
+    g.beginPath(); g.arc(22, 26, 4, 0, 7); g.arc(42, 26, 4, 0, 7); g.fill();
+    g.fillRect(18, 40, 28, 3);
+    return c.toDataURL();
   }
   function programThumb(m) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -413,6 +594,13 @@ export function createMaterials(ctx) {
     const snap = JSON.parse(JSON.stringify(made));
     ctx.editor.pushHistory({ label: 'Create programmable material', undo: () => remove(made.id), redo: () => { if (!byId(made.id)) create(snap); } });
     programUi?.open(made.id);
+    return made;
+  }
+  function createDynamic() {
+    const made = create(defaultDynamic());
+    const snap = JSON.parse(JSON.stringify(made));
+    ctx.editor.pushHistory({ label: 'Create dynamic material', undo: () => remove(made.id), redo: () => { if (!byId(made.id)) create(snap); } });
+    dynUi?.open(made.id);
     return made;
   }
   function applyProgram(id, spec) {
@@ -496,7 +684,21 @@ export function createMaterials(ctx) {
     },
     setSlotUv: (mesh, slot, opts) => setSlotUv(mesh, slot, opts),
   });
+  const dynUi = mountDynamicUi({
+    byId,
+    patch: (id, params) => {
+      const actions = window.MeshForge?.actions;
+      if (actions?.setDynamicMaterial) return actions.setDynamicMaterial(id, params);
+      return patchDynamic(id, params);
+    },
+    setExpression: (id, name) => {
+      const actions = window.MeshForge?.actions;
+      if (actions?.setExpression) return actions.setExpression(id, name);
+      return patchDynamic(id, { expression: name, talking: false });
+    },
+  });
   window.__mfOpenProgram = (id) => programUi.open(id);
+  window.__mfOpenDynamic = (id) => dynUi.open(id);
   // drop a library swatch onto the viewport
   vp.addEventListener('drop', (e) => {
     const dt = e.dataTransfer; let id = dt?.getData('text/x-mf-material');
@@ -531,7 +733,7 @@ export function createMaterials(ctx) {
   </details>
   <details open><summary>Material</summary>
     <div class="row"><span>Name</span><input id="mtName" class="txt" style="grid-column:2/4"></div>
-    <div class="row"><span>Type</span><select id="mtKind"><option value="toon">Toon surface</option><option value="sky">Sky gradient</option><option value="water">Toon water</option><option value="program">Programmable</option></select></div>
+    <div class="row"><span>Type</span><select id="mtKind"><option value="toon">Toon surface</option><option value="sky">Sky gradient</option><option value="water">Toon water</option><option value="program">Programmable</option><option value="dynamic">Dynamic</option></select></div>
     <div class="row"><span>Base colour</span><input id="mtColor" type="color"><b></b></div>
     <div class="row"><span>Shadow tint</span><input id="mtShade" type="color"><b></b></div>
     <div class="row"><span>Light bands</span><select id="mtBands"><option value="0">Global</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
@@ -544,7 +746,7 @@ export function createMaterials(ctx) {
     <div class="row" data-k="water"><span>Foam colour</span><input id="mtFoam" type="color"><b></b></div>
     <div class="row" data-k="water"><span>Foam scale</span><input id="mtFoamS" type="range" min="0.3" max="8" step="0.1"><b id="mtFoamSV"></b></div>
     <div class="row" data-k="water"><span>Waves</span><input id="mtWave" type="range" min="0" max="0.08" step="0.005"><b id="mtWaveV"></b></div>
-    <div class="row"><button class="btn" id="mtNew">＋ New</button><button class="btn" id="mtProg">＋ Programmable</button><button class="btn" id="mtDup">⧉ Duplicate</button></div>
+    <div class="row"><button class="btn" id="mtNew">＋ New</button><button class="btn" id="mtProg">＋ Programmable</button><button class="btn" id="mtDyn">＋ Dynamic</button><button class="btn" id="mtDup">⧉ Duplicate</button></div>
   </details>
   <details open><summary>Material Paint brush</summary>
     <div class="row"><span>Brush</span><button class="btn ptoggle" id="mpOn" title="Paint the active material onto the mesh (P)">🖌 Paint off</button></div>
@@ -579,15 +781,36 @@ export function createMaterials(ctx) {
   document.querySelector('.props').appendChild(panel);
   const wheel = createColorWheel($('mpWheel'), (hex) => { brush.color = hex; const m = byId(activeId); if (m) { m.color = hex; thumbs.delete(m.id); renderUI(true); } }, 160);
 
-  const curMesh = () => ctx.editor.debug.E?.mesh || ctx.editor.sel;
+  function meshOf(node) {
+    if (!node) return null;
+    if (node.isMesh && !node.userData?.isOverlay) return node;
+    let dynamic = null, any = null;
+    node.traverse?.((o) => {
+      if (o === node || !o.isMesh || o.userData?.isOverlay) return;
+      if (!any) any = o;
+      if (!dynamic && hasDynamic(o)) dynamic = o;
+    });
+    return dynamic || any;
+  }
+  const curMesh = () => meshOf(ctx.editor.debug.E?.mesh || ctx.editor.sel);
   function renderUI(libToo) {
     if (libToo) renderLib(); else libEl.querySelectorAll('.mlsw').forEach((el) => el.classList.toggle('on', el.dataset.id === activeId));
     programUi?.syncDetails();
+    dynUi?.sync();
     if (panel.hidden) return;
     const mesh = curMesh(), mf = mesh ? mfOf(mesh) : null;
     $('mtSlots').innerHTML = mf ? mf.slots.map((id, i) => { const d = defFor(mesh, id); return `<li data-i="${i}" class="${i === mf.active ? 'on' : ''}"><i style="background:${esc(d.color)}"></i>${i + 1}. ${esc(d.name)}</li>`; }).join('') : '<li class="dim">No object selected</li>';
-    $('mtSlots').querySelectorAll('li[data-i]').forEach((li) => li.onclick = () => { mf.active = +li.dataset.i; const id = mf.slots[mf.active]; if (byId(id)) activeId = id; renderUI(); });
-    $('mtSlotHint').textContent = ctx.editor.mode === 'edit' ? 'Edit Mode: select faces, pick a slot, press Assign. Drag a swatch onto a face to assign it directly.' : 'Select an object. Drag a library swatch onto it, or Tab into Edit Mode to assign per face.';
+    $('mtSlots').querySelectorAll('li[data-i]').forEach((li) => {
+      li.onclick = () => { mf.active = +li.dataset.i; const id = mf.slots[mf.active]; if (byId(id)) activeId = id; renderUI(); };
+      li.ondblclick = (ev) => {
+        ev.stopPropagation();
+        const id = mf.slots[+li.dataset.i];
+        const kind = byId(id)?.kind;
+        if (kind === 'dynamic') dynUi.open(id);
+        else if (kind === 'program') programUi.open(id);
+      };
+    });
+    $('mtSlotHint').textContent = ctx.editor.mode === 'edit' ? 'Edit Mode: select faces, pick a slot, press Assign. Double-click a dynamic material to edit it.' : 'Select an object. Double-click a dynamic material in this list, or double-click that material on the object.';
     const m = byId(activeId);
     if (m) {
       const set = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = v; };
@@ -612,8 +835,17 @@ export function createMaterials(ctx) {
   }
   const editM = (patch) => { const m = byId(activeId); if (!m) return; Object.assign(m, patch); thumbs.delete(m.id); renderUI(true); };
   $('mtName').onchange = (e) => rename(activeId, e.target.value);
-  $('mtKind').onchange = (e) => { if (e.target.value === 'program') { e.target.value = byId(activeId)?.kind || 'toon'; createProgram(); return; } editM({ kind: e.target.value }); };
-  $('mtColor').oninput = (e) => { editM({ color: e.target.value }); wheel.set(e.target.value); };
+  $('mtKind').onchange = (e) => {
+    if (e.target.value === 'program') { e.target.value = byId(activeId)?.kind || 'toon'; createProgram(); return; }
+    if (e.target.value === 'dynamic') { e.target.value = byId(activeId)?.kind || 'toon'; createDynamic(); return; }
+    editM({ kind: e.target.value });
+  };
+  $('mtColor').oninput = (e) => {
+    const m = byId(activeId);
+    if (m?.kind === 'dynamic') { patchDynamic(m.id, { background: e.target.value }); wheel.set(e.target.value); return; }
+    editM({ color: e.target.value }); wheel.set(e.target.value);
+  };
+  $('mtName').ondblclick = () => { const m = byId(activeId); if (m?.kind === 'dynamic') dynUi.open(m.id); else if (m?.kind === 'program') programUi.open(m.id); };
   $('mtShade').oninput = (e) => editM({ shade: e.target.value });
   $('mtBands').onchange = (e) => editM({ bands: +e.target.value });
   $('mtSoft').oninput = (e) => editM({ soft: +e.target.value < 0 ? undefined : +e.target.value });
@@ -622,7 +854,7 @@ export function createMaterials(ctx) {
   $('mtOutW').oninput = (e) => editM({ outlineWidth: +e.target.value }); $('mtOutC').oninput = (e) => editM({ outlineColor: e.target.value });
   $('mtTop').oninput = (e) => editM({ top: e.target.value }); $('mtBottom').oninput = (e) => editM({ bottom: e.target.value });
   $('mtFoam').oninput = (e) => editM({ foam: e.target.value }); $('mtFoamS').oninput = (e) => editM({ foamScale: +e.target.value }); $('mtWave').oninput = (e) => editM({ wave: +e.target.value });
-  $('mtNew').onclick = () => libAction('new'); $('mtProg').onclick = () => libAction('program'); $('mtDup').onclick = () => libAction('dup');
+  $('mtNew').onclick = () => libAction('new'); $('mtProg').onclick = () => libAction('program'); $('mtDyn').onclick = () => libAction('dynamic'); $('mtDup').onclick = () => libAction('dup');
   $('mtSlotAdd').onclick = () => { const m = curMesh(); if (m) addSlot(m); };
   $('mtSlotDel').onclick = () => { const m = curMesh(); if (m) removeSlot(m); };
   $('mtAssign').onclick = () => assignSlotToSelection(mfOf(curMesh() || { userData: {} }).active);
@@ -766,7 +998,7 @@ export function createMaterials(ctx) {
   renderUI(true);
   // test/debug + API
   return {
-    lib, AUTO, apply, tick, mfOf, defFor, byId, get activeId() { return activeId; }, setActive, create, duplicate, rename, remove, update, replace, libJSON, loadLib, hasProgram, setSlotUv, clockNow: () => clock.getElapsedTime() * 1000,
+    lib, AUTO, apply, tick, mfOf, defFor, byId, get activeId() { return activeId; }, setActive, create, duplicate, rename, remove, update, replace, libJSON, loadLib, hasProgram, hasDynamic, patchDynamic, claimImported, dynamicIdAt, setSlotUv, clockNow: () => clock.getElapsedTime() * 1000,
     assignObject, assignFaces, assignSlotToSelection, selectSlotFaces, addSlot, removeSlot, setSlotMaterial, dropMaterial,
     createTexture, deleteTexture, renameTexture, texOf, texDirty, setAlbedo, exportMaterial, adopt, adoptTextureImage,
     brush, setPaint, blockPointer, show, showLibrary, renderUI, initVertexColours, wheel, paintDab: (h, e) => dab(h, e), beginPaint, endPaint,
