@@ -1,6 +1,8 @@
 # Agent protocol (v1)
 
-External agents talk JSON text frames to `ws://127.0.0.1:8000/agent/link`. The open MeshForge page holds `ws://127.0.0.1:8000/agent/host`. The Python gateway in `meshforge/agent_gateway.py` relays them. Tokens live in memory. They are not written to disk or logs. There is no OAuth in this slice.
+External agents talk JSON text frames to `ws://127.0.0.1:8000/agent/link`. The open MeshForge page holds `ws://127.0.0.1:8000/agent/host`. The Python gateway in `meshforge/agent_gateway.py` relays them. Tokens live in memory. They are minted for localhost only and are not written to disk or logs. There is no OAuth in this slice.
+
+Until sign-in exists, the hello `agent.name` must be `Grok Bot`. That is the owner's central agent. Any other name is refused. `build` and `admin` on a dev token are issued only for that name, and the World API still ignores those scopes unless the caller is the world owner or that central agent.
 
 Mint a token from localhost:
 
@@ -9,7 +11,7 @@ POST /api/agent/tokens
 {"scopes":["world:read","play"]}
 ```
 
-`build` and `admin` are refused unless the body sets `allowBuilder: true` (the wizard's "Allow builder agents" switch). The default scopes are `world:read` and `play`.
+The default scopes are `world:read` and `play`. `build` and `admin` also need `allowBuilder: true` and `name` set to `Grok Bot`. Dev tokens are refused from any host that is not localhost.
 
 ## Hello
 
@@ -40,7 +42,7 @@ Every World API call is `api.call(principal, op, args)` and returns `{ok:true, .
 
 Error codes: `SCOPE`, `NOT_FOUND`, `TAKEN`, `BLOCKED`, `INVALID`, `RATE`, `NOT_PLAYING`, `TIMEOUT`. Each error has a one-line `hint`.
 
-A play-scoped token that calls `build.batch` gets `{ok:false, code:"SCOPE"}`.
+A play-scoped token that calls `build.batch` gets `{ok:false, code:"SCOPE"}`. So does any caller who is not the world owner or Grok Bot. A join or bind that would pass 20 session bodies gets `{ok:false, code:"FULL"}`. Players, companions, and the central agent all count toward that 20. Static meshes do not.
 
 ## Perception text
 

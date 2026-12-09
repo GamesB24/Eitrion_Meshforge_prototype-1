@@ -22,6 +22,7 @@ import { publicComponents } from './components.js';
 import { applyMaterialEvent, createProgramActions } from './progmat.js';
 import { initPlugins } from './plugins.js';
 import { installGameplay } from './gameplay.js';
+import { humanPrincipal } from './agent/api.js';
 import { createRuntime } from './runtime/runtime.js';
 import { attachPlayConfig } from './runtime/playconfig.js';
 import { cameraFarForSpan, landscapeSendScale, DEFAULT_CAMERA_FAR } from './playrules.js';
@@ -1231,7 +1232,7 @@ playHost.api.attachRuntime(playRuntime);
 window.MeshForge.play = playRuntime.play;
 window.MeshForge.world = {
   call(op, args) {
-    return playRuntime.api.call({ id: 'human', kind: 'human', scopes: ['world:read', 'play', 'build', 'admin', 'generate', 'script'] }, op, args);
+    return playRuntime.api.call(humanPrincipal(), op, args);
   },
 };
 meshBus.emit('runtime:ready', window.MeshForge.world);

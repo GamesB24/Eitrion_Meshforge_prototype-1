@@ -42,17 +42,25 @@ export function mountPlaySetup(ctx) {
   }
 
   function refresh() {
-    const cfg = current();
+    let cfg = current();
     const index = ctx.getIndex() || { actors: [], blueprints: [] };
-    const checked = ctx.getConfig() ? validatePlayConfig(cfg, index) : { ok: false, errors: [] };
     const actors = index.actors || [];
     const characters = actors.filter((a) => a.type === 'character');
     const agents = actors.filter((a) => a.type === 'ai_agent');
     const spawns = actors.filter((a) => a.spawn || (a.tags || []).includes('spawn'));
     const blueprints = index.blueprints || [];
+    if (!cfg.characterId && characters.length === 1) {
+      cfg = { ...cfg, characterId: characters[0].id };
+      ctx.setConfig(cfg);
+    }
+    if (!cfg.spawnId && spawns.length === 1) {
+      cfg = { ...cfg, spawnId: spawns[0].id };
+      ctx.setConfig(cfg);
+    }
+    const checked = ctx.getConfig() ? validatePlayConfig(cfg, index) : { ok: false, errors: [] };
     root.replaceChildren();
     root.appendChild(el('h2', null, 'Play Setup'));
-    root.appendChild(el('p', { class: 'hint0' }, 'Mode, view, character, companion, spawn. Saved on the scene as game.playConfig.'));
+    root.appendChild(el('p', { class: 'hint0' }, 'Five short steps, then Start playing. This is saved with the scene. Explore, third person, and no companion are the defaults.'));
 
     const steps = [
       stepMode(cfg),
@@ -67,7 +75,9 @@ export function mountPlaySetup(ctx) {
       root.appendChild(node);
     });
 
-    const play = el('button', { class: 'primary', type: 'button' }, 'Play');
+    const summary = el('p', { class: 'hint0' }, summaryLine(cfg, characters, agents, spawns));
+    root.appendChild(summary);
+    const play = el('button', { class: 'primary', type: 'button' }, 'Start playing');
     play.onclick = async () => {
       const result = validatePlayConfig(current(), ctx.getIndex() || {});
       if (!result.ok) { refresh(); ctx.status?.(result.errors[0]?.message || 'Play setup is incomplete'); return; }
@@ -78,26 +88,37 @@ export function mountPlaySetup(ctx) {
     root.appendChild(play);
   }
 
+  function summaryLine(cfg, characters, agents, spawns) {
+    const who = characters.find((a) => a.id === cfg.characterId);
+    const pal = cfg.companionId ? (agents.find((a) => a.id === cfg.companionId)?.name || 'a companion') : 'no companion';
+    const where = spawns.find((a) => a.id === cfg.spawnId);
+    const mode = cfg.mode === 'build' ? 'Build' : 'Explore';
+    const view = cfg.view === 'first' ? 'first person' : 'third person';
+    return mode + ', ' + view + '. You play ' + (who ? who.name : 'nobody yet') + ', with ' + pal + ', starting at ' + (where ? where.name : 'no start point') + '.';
+  }
+
   function stepMode(cfg) {
     const box = el('div', { class: 'step' });
-    box.appendChild(el('b', null, '1. Gameplay mode'));
+    box.appendChild(el('b', null, '1. What do you want to do?'));
     const row = el('div', { class: 'row' });
     for (const mode of PLAY_MODES) {
-      const button = el('button', { type: 'button', class: 'btn' + (cfg.mode === mode ? ' on' : '') }, mode === 'explore' ? 'Explore' : 'Build');
+      const button = el('button', { type: 'button', class: 'btn' + (cfg.mode === mode ? ' on' : '') }, mode === 'explore' ? 'Explore — walk around' : 'Build — place things');
       button.onclick = () => save({ ...cfg, mode });
       row.appendChild(button);
     }
     box.appendChild(row);
-    box.appendChild(el('p', { class: 'hint0' }, cfg.mode === 'build' ? 'Build: the player and an admin agent can place things.' : 'Explore: play. Build ops are refused.'));
+    box.appendChild(el('p', { class: 'hint0' }, cfg.mode === 'build'
+      ? 'Build is for you, the world owner, and your Grok Bot. Other agents cannot place things.'
+      : 'Explore is the default. You walk the level. Placing things stays off.'));
     return box;
   }
 
   function stepView(cfg) {
     const box = el('div', { class: 'step' });
-    box.appendChild(el('b', null, '2. View'));
+    box.appendChild(el('b', null, '2. Where is the camera?'));
     const row = el('div', { class: 'row' });
     for (const view of PLAY_VIEWS) {
-      const button = el('button', { type: 'button', class: 'btn' + (cfg.view === view ? ' on' : '') }, view === 'first' ? '1st person' : '3rd person');
+      const button = el('button', { type: 'button', class: 'btn' + (cfg.view === view ? ' on' : '') }, view === 'first' ? 'Through their eyes' : 'Behind the character');
       button.onclick = () => save({ ...cfg, view });
       row.appendChild(button);
     }
@@ -107,17 +128,18 @@ export function mountPlaySetup(ctx) {
     input.type = 'checkbox';
     input.checked = cfg.allowViewSwitch !== false;
     input.onchange = () => save({ ...cfg, allowViewSwitch: input.checked });
-    allow.append(input, document.createTextNode(' Allow switching with V'));
+    allow.append(input, document.createTextNode(' Let me switch with the V key'));
     box.appendChild(allow);
+    box.appendChild(el('p', { class: 'hint0' }, 'Third person is the default. V blends to first person and back.'));
     return box;
   }
 
   function stepCharacter(cfg, characters, prints) {
     const box = el('div', { class: 'step' });
-    box.appendChild(el('b', null, '3. Main character'));
+    box.appendChild(el('b', null, '3. Who do you play?'));
     const select = document.createElement('select');
     select.className = 'txt';
-    const none = el('option', { value: '' }, 'Choose…');
+    const none = el('option', { value: '' }, characters.length ? 'Choose a character' : 'No character yet');
     select.appendChild(none);
     for (const actor of characters) select.appendChild(el('option', { value: actor.id }, actor.name || actor.id));
     for (const bp of prints) select.appendChild(el('option', { value: bp.id }, (bp.name || bp.id) + ' (blueprint)'));
@@ -125,12 +147,12 @@ export function mountPlaySetup(ctx) {
     select.onchange = () => save({ ...cfg, characterId: select.value || null });
     box.appendChild(select);
     const row = el('div', { class: 'row' });
-    const use = el('button', { type: 'button', class: 'btn' }, 'Use selected');
+    const use = el('button', { type: 'button', class: 'btn' }, 'Use the selected object');
     use.onclick = () => {
       const id = ctx.selectedId?.();
       if (id) save({ ...cfg, characterId: id });
     };
-    const make = el('button', { type: 'button', class: 'btn' }, 'Create default capsule character');
+    const make = el('button', { type: 'button', class: 'btn' }, 'Make a simple character');
     make.onclick = () => {
       const made = ctx.createCharacter();
       if (made?.id) save({ ...cfg, characterId: made.id });
@@ -142,16 +164,16 @@ export function mountPlaySetup(ctx) {
 
   function stepCompanion(cfg, agents, prints) {
     const box = el('div', { class: 'step' });
-    box.appendChild(el('b', null, '4. Companion'));
+    box.appendChild(el('b', null, '4. Who walks with you?'));
     const select = document.createElement('select');
     select.className = 'txt';
-    select.appendChild(el('option', { value: '' }, 'None'));
+    select.appendChild(el('option', { value: '' }, 'No companion'));
     for (const actor of agents) select.appendChild(el('option', { value: actor.id }, actor.name || actor.id));
     for (const bp of prints) select.appendChild(el('option', { value: bp.id }, (bp.name || bp.id) + ' (blueprint)'));
     select.value = cfg.companionId || '';
     select.onchange = () => save({ ...cfg, companionId: select.value || null });
     box.appendChild(select);
-    const make = el('button', { type: 'button', class: 'btn' }, 'Create default companion');
+    const make = el('button', { type: 'button', class: 'btn' }, 'Make a simple companion');
     make.onclick = () => {
       const made = ctx.createCompanion();
       if (made?.id) save({ ...cfg, companionId: made.id });
@@ -160,17 +182,18 @@ export function mountPlaySetup(ctx) {
     const driver = document.createElement('select');
     driver.className = 'txt';
     for (const kind of COMPANION_DRIVERS) {
-      const label = kind === 'reflex' ? 'reflex only (free)' : kind === 'panel' ? 'built-in AI panel' : 'external agent (Agent Link)';
+      const label = kind === 'reflex' ? 'Follows you (free)' : kind === 'panel' ? 'AI panel (uses your API key)' : 'Your Grok Bot on this computer';
       driver.appendChild(el('option', { value: kind }, label));
     }
     driver.value = cfg.companionDriver || 'reflex';
     driver.onchange = () => save({ ...cfg, companionDriver: driver.value, allowAgents: driver.value === 'link' ? true : cfg.allowAgents });
     box.appendChild(driver);
+    box.appendChild(el('p', { class: 'hint0' }, 'A companion is optional. The free choice just follows you. Players, companions, and Grok Bot share one limit of 20 bodies.'));
     if (cfg.companionDriver === 'panel') {
-      box.appendChild(el('p', { class: 'err' }, 'The built-in panel calls your provider and spends credit. It is not polled on a timer.'));
+      box.appendChild(el('p', { class: 'err' }, 'The AI panel calls your provider and spends credit. It speaks when something happens, not on a timer.'));
     }
     if (cfg.companionDriver === 'link' || cfg.allowAgents) {
-      box.appendChild(el('p', { class: 'hint0' }, 'Agent Link: ws://127.0.0.1:8000/agent/link'));
+      box.appendChild(el('p', { class: 'hint0' }, 'Only your Grok Bot can connect, and only from this computer: ws://127.0.0.1:8000/agent/link'));
       const mint = el('button', { type: 'button', class: 'btn' }, 'Mint dev token');
       const out = el('p', { class: 'hint0' }, 'The token stays on this page. It is not written into the project.');
       mint.onclick = async () => {
@@ -178,7 +201,11 @@ export function mountPlaySetup(ctx) {
           const res = await fetch('/api/agent/tokens', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ allowBuilder: !!cfg.allowBuilderAgents, scopes: cfg.allowBuilderAgents ? ['world:read', 'play', 'build'] : ['world:read', 'play'] }),
+            body: JSON.stringify({
+              name: 'Grok Bot',
+              allowBuilder: !!cfg.allowBuilderAgents,
+              scopes: cfg.allowBuilderAgents ? ['world:read', 'play', 'build'] : ['world:read', 'play'],
+            }),
           });
           const body = await res.json();
           out.textContent = res.ok ? ('Token (copy now): ' + body.token) : (body.detail || 'The local server did not mint a token.');
@@ -191,7 +218,7 @@ export function mountPlaySetup(ctx) {
       boxIn.type = 'checkbox';
       boxIn.checked = !!cfg.allowBuilderAgents;
       boxIn.onchange = () => save({ ...cfg, allowBuilderAgents: boxIn.checked, allowAgents: true });
-      allow.append(boxIn, document.createTextNode(' Allow builder agents'));
+      allow.append(boxIn, document.createTextNode(' Let Grok Bot place things'));
       box.append(mint, allow, out);
     }
     return box;
@@ -199,15 +226,16 @@ export function mountPlaySetup(ctx) {
 
   function stepSpawn(cfg, spawns) {
     const box = el('div', { class: 'step' });
-    box.appendChild(el('b', null, '5. Spawn location'));
+    box.appendChild(el('b', null, '5. Where do you start?'));
     const select = document.createElement('select');
     select.className = 'txt';
-    select.appendChild(el('option', { value: '' }, 'Choose…'));
+    select.appendChild(el('option', { value: '' }, spawns.length ? 'Choose a start point' : 'No start point yet'));
     for (const actor of spawns) select.appendChild(el('option', { value: actor.id }, actor.name || actor.id));
     select.value = cfg.spawnId || '';
     select.onchange = () => save({ ...cfg, spawnId: select.value || null });
     box.appendChild(select);
-    const place = el('button', { type: 'button', class: 'btn' }, 'Place spawn point at view centre');
+    const place = el('button', { type: 'button', class: 'btn' }, 'Put a start point in front of the camera');
+    box.appendChild(el('p', { class: 'hint0' }, 'You appear here. If nothing is under your feet, Play adds a ground so you do not fall.'));
     place.onclick = () => {
       const made = ctx.placeSpawn();
       if (made?.id) save({ ...cfg, spawnId: made.id });

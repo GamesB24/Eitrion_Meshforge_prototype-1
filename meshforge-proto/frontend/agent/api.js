@@ -5,11 +5,14 @@
 import { perceive } from './perception.js';
 import { BUDGET, OP_SCOPE, createBudget, hasScope, scopeError } from './scopes.js';
 import { validatePlayConfig } from '../runtime/playconfig.js';
+import { admitSessionBody, isSessionBody } from '../runtime/session.js';
 
+/** The person at the editor. They are the world owner for this prototype. */
 export function humanPrincipal() {
   return {
-    id: 'human',
+    id: 'owner',
     kind: 'human',
+    role: 'owner',
     scopes: ['world:read', 'play', 'build', 'admin', 'generate', 'script'],
   };
 }
@@ -138,6 +141,8 @@ export function createWorldApi(deps) {
       const existing = deps.world.entities().find((e) => e.type === 'ai_agent' && (e.driverKind === 'reflex' || e.driverKind == null || e.driverId === principal.id));
       if (existing && (existing.driverKind === 'reflex' || !existing.driverKind)) id = existing.id;
       else if (!existing) {
+        const room = admitSessionBody(deps.world.entities(), 1);
+        if (!room.ok) return room;
         const owner = deps.world.entities().find((e) => e.type === 'character');
         const base = owner?.transform.position || [0, 0, 0];
         const made = deps.world.add({
@@ -158,11 +163,16 @@ export function createWorldApi(deps) {
     }
     const entity = deps.world.get(id);
     if (!entity) return fail('NOT_FOUND', 'No actor to bind.', 'pass actorId or spawnCompanion: true');
+    const nextRole = args.role || 'companion';
+    if (!isSessionBody(entity) && isSessionBody({ type: entity.type, role: nextRole, alive: entity.alive })) {
+      const room = admitSessionBody(deps.world.entities(), 1);
+      if (!room.ok) return room;
+    }
     const { AgentDriver } = deps.drivers;
     const driver = AgentDriver();
     const held = deps.possession.possess(entity.id, driver);
     if (!held.ok) return held;
-    entity.role = args.role || 'companion';
+    entity.role = nextRole;
     if (!entity.ownerId) {
       const owner = deps.world.entities().find((e) => e.type === 'character' && e.id !== entity.id);
       entity.ownerId = owner?.id || null;
@@ -226,6 +236,14 @@ export function createWorldApi(deps) {
     const ids = [];
     for (const op of ops) {
       if (op.op === 'place') {
+        const draft = { type: op.type || 'static', role: op.role || null, alive: true };
+        if (isSessionBody(draft)) {
+          const room = admitSessionBody(deps.world.entities(), 1);
+          if (!room.ok) {
+            deps.world.restore(before);
+            return room;
+          }
+        }
         const entity = deps.world.add({
           id: op.id,
           type: op.type || 'static',

@@ -14,6 +14,7 @@ import { createInteraction } from './interaction.js';
 import { bakeNavGrid } from './navgrid.js';
 import { initPhysics } from './physics.js';
 import { migrate, validatePlayConfig } from './playconfig.js';
+import { admitSessionBody } from './session.js';
 import { assignSpawn } from './spawn.js';
 import { createTicker } from './tick.js';
 import { createThreeView } from './view_three.js';
@@ -157,6 +158,8 @@ export function createRuntime(opts = {}) {
       companionEnt.role = 'companion';
       companionEnt.respawnAt = places.companion.position.slice();
     }
+    const room = admitSessionBody(world.entities(), 0);
+    if (!room.ok) return room;
     possession.possess(player.id, PlayerDriver(() => frame));
     if (companionEnt) possession.possess(companionEnt.id, ReflexDriver());
     try {
@@ -165,6 +168,7 @@ export function createRuntime(opts = {}) {
       return { ok: false, code: 'INVALID', message: 'Physics did not start.', hint: err?.message || 'Rapier failed to load' };
     }
     for (const entity of world.entities()) addBody(entity);
+    ensureGround(player);
     try {
       nav = await bakeNavGrid({
         overlapSphere: (c, r) => physics.overlapSphere(c, r),
@@ -186,6 +190,23 @@ export function createRuntime(opts = {}) {
     if (config.allowAgents || config.companionDriver === 'link') bridge.start();
     world.emit('play.started', { mode: config.mode, view: config.view });
     return { ok: true, playing: true, spawn: places };
+  }
+
+  function ensureGround(player) {
+    if (!physics) return;
+    const feet = player.transform.position;
+    const ignore = world.entities().filter((e) => e.type === 'character' || e.type === 'ai_agent').map((e) => e.id);
+    const origin = { x: feet[0], y: feet[1] + 1.5, z: feet[2] };
+    const hit = physics.castRay(origin, { x: 0, y: -1, z: 0 }, 8, ignore);
+    if (hit && hit.toi <= 8) return;
+    const groundY = feet[1] - 0.05;
+    physics.addCollider({
+      id: 'session_ground',
+      shape: 'box',
+      position: [feet[0], groundY, feet[2]],
+      size: [30, 0.05, 30],
+    });
+    view?.addGround?.({ x: feet[0], y: feet[1], z: feet[2] });
   }
 
   function addBody(entity) {

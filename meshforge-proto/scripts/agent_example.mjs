@@ -53,7 +53,7 @@ let bodyId = null;
 function send(msg) { socket.send(JSON.stringify(msg)); }
 
 socket.addEventListener('open', () => {
-  send({ t: 'hello', token, agent: { name: 'Example Agent' }, proto: 1 });
+  send({ t: 'hello', token, agent: { name: 'Grok Bot' }, proto: 1 });
 });
 
 socket.addEventListener('message', (ev) => {

@@ -177,12 +177,16 @@ export async function initPhysics(opts = {}) {
     rec.pending = null;
   }
 
-  function castRay(origin, dir, maxToi) {
+  function castRay(origin, dir, maxToi, ignoreIds) {
     const ray = new R.Ray(
       { x: origin.x, y: origin.y, z: origin.z },
       { x: dir.x, y: dir.y, z: dir.z },
     );
-    const hit = world.castRay(ray, maxToi, true);
+    const ignore = ignoreIds && ignoreIds.length ? new Set(ignoreIds) : null;
+    const pred = ignore
+      ? (collider) => !ignore.has(byHandle.get(collider.handle))
+      : undefined;
+    const hit = world.castRay(ray, maxToi, true, undefined, undefined, undefined, undefined, pred);
     if (!hit) return null;
     const id = byHandle.get(hit.collider.handle) || null;
     return {

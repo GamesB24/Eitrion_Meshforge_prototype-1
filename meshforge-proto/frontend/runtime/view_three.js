@@ -112,6 +112,21 @@ export function createThreeView(opts) {
     for (const obj of hides) obj.visible = !on;
   }
 
+  function addGround(at) {
+    if (!THREE) return null;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(60, 0.1, 60),
+      new THREE.MeshStandardMaterial({ color: 0x6a7a62, roughness: 0.9 }),
+    );
+    mesh.name = 'Ground';
+    mesh.position.set(at.x || 0, (at.y || 0) - 0.05, at.z || 0);
+    mesh.userData.playProxy = true;
+    mesh.userData.hideInOutliner = true;
+    opts.getModel?.()?.add?.(mesh);
+    born.push(mesh);
+    return mesh;
+  }
+
   function ensureProxy(entity) {
     if (nodes.has(entity.id) || !THREE) return null;
     const geo = new THREE.CapsuleGeometry(0.3, 0.8, 4, 8);
@@ -129,5 +144,5 @@ export function createThreeView(opts) {
     return mesh;
   }
 
-  return { remember, geometryOf, colliderSpec, snapshot, restore, applyTransforms, setFirstPerson, ensureProxy };
+  return { remember, geometryOf, colliderSpec, snapshot, restore, applyTransforms, setFirstPerson, ensureProxy, addGround };
 }

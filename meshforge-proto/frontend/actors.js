@@ -1,6 +1,7 @@
 // Actor and blueprint records. Original MIT code.
 // A blueprint is an asset. Placing it makes an actor that inherits from it.
 // A field listed in overrides belongs to that actor and is not replaced when the blueprint changes.
+// `static` stays a plain mesh placement. It is not a gameplay actor class.
 
 import { normaliseComponent, publicComponents } from './components.js';
 

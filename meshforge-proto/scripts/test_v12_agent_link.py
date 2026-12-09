@@ -41,7 +41,9 @@ def test_token_scopes_and_no_log():
         assert body["scopes"] == ["world:read", "play"]
         assert isinstance(body["token"], str) and len(body["token"]) > 20
         assert body["token"] not in log.getvalue()
-        builder = client.post("/api/agent/tokens", json={"scopes": ["play", "build"], "allowBuilder": True})
+        stranger = client.post("/api/agent/tokens", json={"name": "Other Bot", "scopes": ["play", "build"], "allowBuilder": True})
+        assert stranger.status_code == 403, stranger.text
+        builder = client.post("/api/agent/tokens", json={"name": "Grok Bot", "scopes": ["play", "build"], "allowBuilder": True})
         assert builder.status_code == 200
         assert "build" in builder.json()["scopes"]
         assert builder.json()["token"] not in log.getvalue()
@@ -70,6 +72,8 @@ def test_origin_and_relay():
             assert forwarded["op"] == "body.bind"
             assert forwarded["principal"]["scopes"] == ["world:read", "play"]
             assert forwarded["principal"]["kind"] == "agent"
+            assert forwarded["principal"]["role"] == "central"
+            assert forwarded["principal"]["name"] == "Grok Bot"
             assert "token" not in forwarded
             host.send_json({"t": "result", "id": 1, "session": forwarded["session"], "ok": True, "bodyId": "comp_1", "v": 3})
             result = link.receive_json()
@@ -78,6 +82,16 @@ def test_origin_and_relay():
             link.send_text(huge)
             err = link.receive_json()
             assert err["code"] == "INVALID"
+
+
+def test_only_grok_bot_can_link():
+    client = TestClient(app)
+    token = client.post("/api/agent/tokens", json={}).json()["token"]
+    with client.websocket_connect("/agent/link") as link:
+        link.send_json({"t": "hello", "token": token, "agent": {"name": "Example Agent"}, "proto": 1})
+        msg = link.receive_json()
+        assert msg["ok"] is False and msg["code"] == "SCOPE"
+        assert "Grok Bot" in msg["message"]
 
 
 def test_bad_token():

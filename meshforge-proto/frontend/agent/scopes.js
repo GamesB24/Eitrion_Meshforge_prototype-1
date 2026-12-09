@@ -3,6 +3,17 @@
 
 export const SCOPES = ['world:read', 'play', 'build', 'admin', 'generate', 'script'];
 
+/** The only external agent that may open Agent Link until sign-in exists. */
+export const CENTRAL_AGENT_NAME = 'Grok Bot';
+
+/** Build and admin belong to the world owner and the central agent only. */
+export function canHoldBuilderScope(principal) {
+  if (!principal) return false;
+  if (principal.kind === 'human' && (principal.role === 'owner' || principal.id === 'owner' || principal.id === 'human')) return true;
+  if (principal.kind === 'agent' && (principal.role === 'central' || principal.name === CENTRAL_AGENT_NAME)) return true;
+  return false;
+}
+
 /** Op name to the scope it requires. play.configure and build.batch have extra rules in the API. */
 export const OP_SCOPE = {
   'world.summary': 'world:read',
@@ -24,8 +35,9 @@ export const BUDGET = {
 };
 
 export function hasScope(principal, scope) {
+  if ((scope === 'build' || scope === 'admin') && !canHoldBuilderScope(principal)) return false;
   const scopes = principal?.scopes || [];
-  if (scopes.includes('admin') && scope !== 'generate') return true;
+  if (scopes.includes('admin') && scope !== 'generate' && canHoldBuilderScope(principal)) return true;
   return scopes.includes(scope);
 }
 
@@ -34,8 +46,8 @@ export function scopeError(op, scope) {
     ok: false,
     code: 'SCOPE',
     message: op + ' needs the ' + scope + ' scope.',
-    hint: scope === 'build'
-      ? 'this token is play-only; build ops are refused'
+    hint: scope === 'build' || scope === 'admin'
+      ? 'build and admin belong to the world owner and the central agent only'
       : 'ask for a token that includes ' + scope,
   };
 }

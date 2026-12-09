@@ -1,5 +1,6 @@
 // Headless World API checks. No browser and no provider credit. Original MIT test.
 import { createRuntime } from '../frontend/runtime/runtime.js';
+import { MAX_SESSION_BODIES } from '../frontend/runtime/session.js';
 import { createWorldApi } from '../frontend/agent/api.js';
 import { createWorld } from '../frontend/runtime/world.js';
 import { createPossession } from '../frontend/runtime/controller.js';
@@ -44,15 +45,18 @@ check('play starts headless', started.ok === true, started.message);
 
 const play = { id: 'bot', kind: 'agent', scopes: ['world:read', 'play'] };
 const builder = { id: 'builder', kind: 'agent', scopes: ['world:read', 'play', 'build'] };
-const admin = { id: 'admin', kind: 'agent', scopes: ['admin'] };
+const owner = { id: 'owner', kind: 'human', role: 'owner', scopes: ['world:read', 'play', 'build', 'admin'] };
+const central = { id: 'grok', kind: 'agent', role: 'central', name: 'Grok Bot', scopes: ['world:read', 'play', 'build', 'admin'] };
 const refused = rt.api.call(play, 'build.batch', { ops: [{ op: 'place', name: 'Box', position: [1, 0, 1] }] });
 check('a play token cannot build', refused.ok === false && refused.code === 'SCOPE' && typeof refused.hint === 'string', refused);
 const exploreBuild = rt.api.call(builder, 'build.batch', { ops: [{ op: 'place', name: 'Box', position: [3, 0, 0] }] });
-check('build is refused in explore without admin', exploreBuild.ok === false && exploreBuild.code === 'SCOPE');
-const allowed = rt.api.call(admin, 'build.batch', { ops: [{ op: 'place', id: 'crate', name: 'Crate', position: [3, 0, 0], type: 'static' }] });
-check('admin may place one undo step', allowed.ok === true && allowed.ids?.length === 1, allowed);
+check('a stranger cannot hold build', exploreBuild.ok === false && exploreBuild.code === 'SCOPE');
+const allowed = rt.api.call(owner, 'build.batch', { ops: [{ op: 'place', id: 'crate', name: 'Crate', position: [3, 0, 0], type: 'static' }] });
+check('the world owner may place one undo step', allowed.ok === true && allowed.ids?.length === 1, allowed);
+const centralPlace = rt.api.call(central, 'build.batch', { ops: [{ op: 'place', id: 'crate2', name: 'Crate 2', position: [4, 0, 0], type: 'static' }] });
+check('the central agent may place', centralPlace.ok === true, centralPlace);
 const undone = rt.api.undoLastBuild();
-check('undo restores that batch', undone.ok === true && !rt.world.get('crate'));
+check('undo restores the last batch', undone.ok === true && !rt.world.get('crate2') && !!rt.world.get('crate'));
 
 const bound = rt.api.call(play, 'body.bind', { spawnCompanion: true, role: 'companion' });
 check('bind spawns a companion', bound.ok === true && bound.bodyId, bound);
@@ -114,6 +118,26 @@ const api = createWorldApi({
 });
 const early = api.call(play, 'act', { bodyId: 'missing', intent: { kind: 'wait', seconds: 1 } });
 check('acting before play is NOT_PLAYING', early.ok === false && early.code === 'NOT_PLAYING');
+
+const crowd = [];
+for (let i = 0; i < MAX_SESSION_BODIES; i++) {
+  crowd.push({ id: 'c' + i, name: 'C' + i, type: 'character', position: [i, 0, 8], components: [{ type: 'movement' }] });
+}
+crowd.push({ id: 'spawn_full', name: 'Spawn', type: 'static', spawn: true, tags: ['spawn'], position: [0, 0, 8], components: [] });
+const fullRt = createRuntime({
+  actors: crowd,
+  navExtent: 2,
+  sceneIndex: () => ({
+    actors: crowd.map((a) => ({ id: a.id, type: a.type, name: a.name, spawn: !!a.spawn, tags: a.tags || [] })),
+    blueprints: [],
+  }),
+});
+const fullCfg = { ...cfg, characterId: 'c0', companionId: null, spawnId: 'spawn_full' };
+await fullRt.configure(fullCfg);
+const fullStart = await fullRt.start();
+check('a full session of 20 still starts', fullStart.ok === true, fullStart.message);
+const overflow = fullRt.api.call(play, 'body.bind', { spawnCompanion: true, role: 'companion' });
+check('the 21st body is refused', overflow.ok === false && overflow.code === 'FULL' && /20/.test(overflow.message), overflow);
 
 if (failed) {
   console.error(failed + ' failed');

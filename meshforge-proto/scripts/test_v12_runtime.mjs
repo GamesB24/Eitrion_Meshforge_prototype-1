@@ -7,11 +7,14 @@ import { syncCharacters, stepCharacters } from '../frontend/runtime/character.js
 import { AgentDriver, PlayerDriver, createPossession } from '../frontend/runtime/controller.js';
 import { focusAlong } from '../frontend/runtime/interaction.js';
 import { initPhysics } from '../frontend/runtime/physics.js';
-import { attachPlayConfig, defaultPlayConfig, migrate, validatePlayConfig } from '../frontend/runtime/playconfig.js';
+import { PLAY_MODES, attachPlayConfig, defaultPlayConfig, migrate, validatePlayConfig } from '../frontend/runtime/playconfig.js';
+import { MAX_SESSION_BODIES, admitSessionBody, sessionBodyCount } from '../frontend/runtime/session.js';
+import { readFileSync } from 'node:fs';
 import { assignSpawn, respawn } from '../frontend/runtime/spawn.js';
 import { createTicker, FIXED_DT, MAX_SUBSTEPS } from '../frontend/runtime/tick.js';
 import { createWorld } from '../frontend/runtime/world.js';
 import { gridAstar, lineOfSight } from '../frontend/runtime/astar_js.js';
+import { createRuntime } from '../frontend/runtime/runtime.js';
 
 let failed = 0;
 function check(name, cond, detail) {
@@ -27,7 +30,17 @@ const move = normaliseComponent({ type: 'movement', walk: 3 });
 const agent = normaliseComponent({ type: 'agent', defaultDriver: 'link', followDistance: 4 });
 check('movement and agent components normalise', move?.walk === 3 && move.killY === -50 && agent?.defaultDriver === 'link' && agent.followDistance === 4);
 
+check('play modes are only Explore and Build', PLAY_MODES.join(',') === 'explore,build');
 check('missing playConfig stays missing', migrate(null) === null && migrate(undefined) === null);
+const bodies = [];
+for (let i = 0; i < MAX_SESSION_BODIES; i++) bodies.push({ type: i % 2 ? 'ai_agent' : 'character', alive: true });
+const packed = admitSessionBody(bodies, 0);
+const overflow = admitSessionBody(bodies, 1);
+bodies.push({ type: 'static', alive: true });
+const sessionTs = readFileSync(new URL('../session/capacity.ts', import.meta.url), 'utf8');
+check('20 bodies is the hard cap', MAX_SESSION_BODIES === 20 && packed.ok && !overflow.ok && overflow.code === 'FULL');
+check('a static mesh does not take a session slot', sessionBodyCount(bodies) === 20);
+check('the session server re-exports that one constant', sessionTs.includes('MAX_SESSION_BODIES') && sessionTs.includes('frontend/runtime/session.js'));
 const cfg = defaultPlayConfig();
 cfg.characterId = 'player_1';
 cfg.spawnId = 'spawn_1';
@@ -172,6 +185,24 @@ for (let i = 0; i < 90; i++) {
   syncCharacters(sim, physics, { onEvent(name) { if (name === 'fell_out') fell = true; } });
 }
 check('falling below killY respawns', fell && Math.abs(faller.transform.position[0] - 4) < 0.2, faller.transform.position);
+
+const floorless = createRuntime({
+  actors: [
+    { id: 'player_1', name: 'Player', type: 'character', position: [0, 1, 0], components: [{ type: 'movement', killY: -20 }] },
+    { id: 'spawn_1', name: 'Spawn', type: 'static', spawn: true, tags: ['spawn'], position: [0, 1, 0], components: [] },
+  ],
+  navExtent: 2,
+});
+await floorless.configure({
+  version: 1, mode: 'explore', view: 'third', allowViewSwitch: true,
+  characterId: 'player_1', companionId: null, companionDriver: 'reflex',
+  allowAgents: false, allowBuilderAgents: false, spawnId: 'spawn_1',
+  spawn: { slot: 0, companionOffset: [1.2, 0, -1] },
+});
+const stood = await floorless.start();
+for (let i = 0; i < 45; i++) floorless.step(FIXED_DT);
+const stoodY = floorless.world.get('player_1').transform.position[1];
+check('an empty level gets a ground under the spawn', stood.ok && stoodY > 0.4, stoodY);
 
 const open = new Uint8Array(9);
 const path = gridAstar(3, 3, open, 0, 8, true);

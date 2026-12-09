@@ -51,7 +51,7 @@ Play Setup (the button next to Play) saves `game.playConfig` on the scene. The s
 
 If the scene has no saved play config, the old Play button still runs.
 
-An external agent connects to `ws://127.0.0.1:8000/agent/link` with a dev token from `POST /api/agent/tokens` (localhost only, memory only). See [docs/play-mode.md](docs/play-mode.md) and [docs/agent-protocol.md](docs/agent-protocol.md). The companion's reflex follow does not call a model. The built-in panel driver does, and it spends provider credit; that live call is not part of the default tests.
+An external agent connects to `ws://127.0.0.1:8000/agent/link` with a dev token from `POST /api/agent/tokens` (localhost only, memory only). Until sign-in exists, that agent has to be the owner's Grok Bot. A session holds 20 bodies in total: players, companions, and Grok Bot. See [docs/play-mode.md](docs/play-mode.md) and [docs/agent-protocol.md](docs/agent-protocol.md). The companion's reflex follow does not call a model. The built-in panel driver does, and it spends provider credit; that live call is not part of the default tests.
 
 ## Viewport controls
 MMB drag orbit · Shift+MMB pan · wheel zoom · left button selects (or orbits/pans/zooms with those shelf tools) · Numpad 1/3/7 front/right/top (Ctrl = opposite; 1/3/7 on the top row also work) · 5 persp/ortho · `.` or Home frame · Z toggle wireframe · click gizmo axes to snap. Shading: wireframe / solid / matcap / vertex colour, wireframe overlay, grid.

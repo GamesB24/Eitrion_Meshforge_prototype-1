@@ -16,6 +16,8 @@ router = APIRouter()
 MAX_BYTES = 64 * 1024
 TOKEN_TTL = 8 * 3600
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+# Until sign-in exists, only the owner's Grok Bot may open Agent Link.
+CENTRAL_AGENT_NAME = "Grok Bot"
 
 # token string -> record. Never written to disk and never logged.
 _tokens: dict[str, dict] = {}
@@ -53,16 +55,17 @@ def _origin_ok(websocket: WebSocket) -> bool:
     return parsed.scheme in ("http", "https") and (parsed.hostname or "") in {"127.0.0.1", "localhost"}
 
 
-def _clean_scopes(raw, allow_builder: bool) -> list[str]:
+def _clean_scopes(raw, allow_builder: bool, name: str) -> list[str]:
     if not raw:
         return ["world:read", "play"]
     wanted = [str(s) for s in raw if str(s) in {"world:read", "play", "build", "admin", "generate", "script"}]
     if not wanted:
         wanted = ["world:read", "play"]
-    if not allow_builder:
-        blocked = [s for s in wanted if s in {"build", "admin"}]
-        if blocked:
-            raise HTTPException(403, "build and admin need Allow builder agents")
+    blocked = [s for s in wanted if s in {"build", "admin"}]
+    if blocked and not allow_builder:
+        raise HTTPException(403, "build and admin need the world owner to allow Grok Bot to place things")
+    if blocked and name != CENTRAL_AGENT_NAME:
+        raise HTTPException(403, "build and admin go only to the world owner and the central agent")
     return wanted
 
 
@@ -72,10 +75,10 @@ def mint_token(request: Request, body: dict = Body(default_factory=dict)):
     if not is_local_host(host):
         raise HTTPException(403, "Dev tokens are minted on localhost only")
     allow_builder = bool(body.get("allowBuilder"))
-    scopes = _clean_scopes(body.get("scopes"), allow_builder)
+    name = str(body.get("name") or "agent")[:80]
+    scopes = _clean_scopes(body.get("scopes"), allow_builder, name)
     token = secrets.token_urlsafe(32)
     expires = time.time() + TOKEN_TTL
-    name = str(body.get("name") or "agent")[:80]
     _tokens[token] = {"scopes": scopes, "expires": expires, "id": "agent_" + secrets.token_hex(4), "name": name}
     return {"token": token, "scopes": scopes, "expires": expires}
 
@@ -191,14 +194,22 @@ async def agent_link(websocket: WebSocket):
         await websocket.send_json({
             "t": "error", "ok": False, "code": "SCOPE",
             "message": "The token was refused.",
-            "hint": "mint a dev token on the local MeshForge page",
+            "hint": "mint a dev token on this computer. Tokens stay on localhost.",
+        })
+        await websocket.close()
+        return
+    agent = hello.get("agent") if isinstance(hello.get("agent"), dict) else {}
+    if str(agent.get("name") or "") != CENTRAL_AGENT_NAME:
+        await websocket.send_json({
+            "t": "error", "ok": False, "code": "SCOPE",
+            "message": "Only the owner's Grok Bot can use Agent Link until sign-in exists.",
+            "hint": "connect as Grok Bot from this computer",
         })
         await websocket.close()
         return
     session = "s_" + secrets.token_hex(4)
     _links[session] = websocket
     _buckets[session] = Bucket()
-    agent = hello.get("agent") if isinstance(hello.get("agent"), dict) else {}
     await websocket.send_json({
         "t": "welcome",
         "session": "local",
@@ -232,8 +243,9 @@ async def agent_link(websocket: WebSocket):
             forwarded["principal"] = {
                 "id": rec["id"],
                 "kind": "agent",
+                "role": "central",
                 "scopes": list(rec["scopes"]),
-                "name": str(agent.get("name") or rec["name"]),
+                "name": CENTRAL_AGENT_NAME,
             }
             try:
                 await _host.send_json(forwarded)
