@@ -1,0 +1,17 @@
+{
+  "name": "ethri-kernels",
+  "type": "module",
+  "description": "Small grid kernels for Ethri / MeshForge. Original code.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "ethri_kernels_bg.wasm",
+    "ethri_kernels.js",
+    "ethri_kernels.d.ts"
+  ],
+  "main": "ethri_kernels.js",
+  "types": "ethri_kernels.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

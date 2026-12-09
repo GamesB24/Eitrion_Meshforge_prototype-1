@@ -16,6 +16,8 @@ A component is data on an actor or a blueprint. It is not a script. Play reads t
 | behaviour | `wander`, `patrol`, `follow`, `face`, or `idle`, plus speed and a target or points | Moves or turns that actor while Play is running. Idle stays put. |
 | brain | A short goal and a gap in seconds | While Play is running, asks the connected AI Agent provider for one command. The command has to be on the actor whitelist. |
 | voice | Off unless you turn it on. Hear, speak, and a language | Web Speech input sends the transcript to `onHear`. `speechSynthesis` speaks lines when speak is on. Both emit `voice:hear` and `voice:speak`. |
+| movement | Walk, run, jump, gravity, step height, kill height, air control | The play runtime uses these on a Character or AI Agent. Defaults are walk 3.5 m/s, run 6.5, jump 5.5, gravity −20, step 0.35 m, killY −50, air control 0.3. |
+| agent | Label, driver (`reflex`, `panel`, or `link`), follow distance, catch-up distance, allowBuild | Reflex follow costs no model calls. `panel` is the built-in AI panel and spends provider credit. `link` is an external agent over Agent Link. The brain component is unchanged and still used by legacy NPC polling. |
 
 Behaviours are data. They are not JavaScript. Wander walks toward a point on a circle around the spot Play started. Patrol walks a list of `[x, z]` points. Follow moves toward an actor id, a name, or the Character, and stops at `stop` metres. Face turns toward that target.
 

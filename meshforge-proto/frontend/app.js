@@ -22,6 +22,9 @@ import { publicComponents } from './components.js';
 import { applyMaterialEvent, createProgramActions } from './progmat.js';
 import { initPlugins } from './plugins.js';
 import { installGameplay } from './gameplay.js';
+import { humanPrincipal } from './agent/api.js';
+import { createRuntime } from './runtime/runtime.js';
+import { attachPlayConfig } from './runtime/playconfig.js';
 import { cameraFarForSpan, landscapeSendScale, DEFAULT_CAMERA_FAR } from './playrules.js';
 
 const $ = (id) => document.getElementById(id);
@@ -826,6 +829,8 @@ function withMaterials(m) { m.generator = 'MeshForge 8.0'; m.materials = mats.li
     markLevel(model);
     m.level = { id: model.userData.sceneId, name: model.name || 'Scene', type: 'level', actor: model.userData.actor || { type: 'level' }, script: model.userData.scriptSource || '', components: publicComponents(model.userData.components) };
   }
+  const playCfg = window.MeshForge.getPlayConfig?.();
+  if (playCfg) attachPlayConfig(m, JSON.parse(JSON.stringify(playCfg)));
   return m; }
 window.MeshForge.exportScene = () => withMaterials(_exportScene());
 const _bundle = exportBundle;
@@ -1198,13 +1203,47 @@ const playHost = installGameplay({
   sendLandscape: (opts) => sendLandscapeToScene(opts || {}),
   groundHeight: (x, z) => getGroundHeight(x, z),
   programActions,
+  camera,
+  controls,
+  viewCenter: () => [controls.target.x, 0, controls.target.z],
 });
 Object.assign(agentActions, playHost.api);
 Object.assign(window.MeshForge, playHost.api, { openProject, setCameraClip, getGroundHeight });
+const playRuntime = createRuntime({
+  three: THREE,
+  scene,
+  camera,
+  controls,
+  bus: meshBus,
+  dom: canvas,
+  getModel: () => model,
+  listActors: () => playHost.api.listActors(),
+  sceneIndex: () => ({
+    actors: playHost.api.listActors().map((a) => ({ id: a.id, type: a.type, name: a.name, spawn: a.spawn, tags: a.tags, slot: a.actor?.slot ?? null })),
+    blueprints: [],
+  }),
+  resolve: (id) => findSceneNode(id),
+  onScript: (id, hook, args) => playHost.api.callActorHook?.(id, hook, args),
+  onScripts: (entities, dt) => { for (const ent of entities) playHost.api.callActorHook?.(ent.id, 'onUpdate', [dt]); },
+  onConfig: (cfg) => playHost.api.loadPlayConfig?.(cfg),
+  navExtent: 12,
+});
+playHost.api.attachRuntime(playRuntime);
+window.MeshForge.play = playRuntime.play;
+window.MeshForge.world = {
+  call(op, args) {
+    return playRuntime.api.call(humanPrincipal(), op, args);
+  },
+};
+meshBus.emit('runtime:ready', window.MeshForge.world);
 window.__mfLoadScripts = playHost.api.loadScriptLibrary;
 window.__mfStampObject = (entry, node) => {
   if (!entry || !node) return;
-  if (node.userData.actor) entry.actor = node.userData.actor;
+  if (node.userData.actor) {
+    const actor = { ...node.userData.actor };
+    delete actor.controller;
+    entry.actor = actor;
+  }
   if (Array.isArray(node.userData.components)) entry.components = publicComponents(node.userData.components);
   if (node.userData.scriptSource) entry.script = node.userData.scriptSource;
   const mesh = node.isMesh ? node : node.children?.find((child) => child.isMesh);
@@ -1232,6 +1271,7 @@ window.__mfStampObject = (entry, node) => {
       playHost.api.applyActorRecord(model, man.level);
     }
     playHost.api.rebindScripts?.();
+    if (man?.game?.playConfig) playHost.api.loadPlayConfig?.(man.game.playConfig);
     fitCameraClip();
   };
   const prevTick = window.__mfTick;
