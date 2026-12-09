@@ -1,6 +1,7 @@
 // AI Agent panel. Keys stay in mf.secrets. Tools are the whitelist in tools.js.
 // Original MIT code. No eval.
 import { TOOLS, runTool } from './tools.js';
+import { COMPANION_EVENTS, createPanelDriver } from './companion_driver.js';
 
 const PROVIDERS = [
   { id: 'anthropic', label: 'Anthropic Claude' },
@@ -193,6 +194,50 @@ export async function activate(mf) {
     bus.on('ai:material', (body) => pluginPost(mf, 'material', body));
     bus.on('ai:script', (body) => pluginPost(mf, 'script', body));
     bus.on('ai:brain', (body) => brainCommand(mf, body));
+    attachCompanion(mf, bus);
+  }
+}
+
+function attachCompanion(mf, bus) {
+  const opts = {
+    bodyId: null,
+    call(op, args) {
+      const world = mf.api.world;
+      if (!world?.call) return { ok: false, code: 'NOT_PLAYING', message: 'Play runtime is not ready.', hint: 'open Play Setup and press Play' };
+      return world.call(op, args);
+    },
+    request: (body) => liveCompanionRequest(mf, body),
+  };
+  const driver = createPanelDriver(opts);
+  for (const name of COMPANION_EVENTS) {
+    bus.on('world:' + name, (ev) => {
+      const cfg = mf.api.play?.state?.().config;
+      if (!cfg || cfg.companionDriver !== 'panel') return;
+      opts.bodyId = cfg.companionId;
+      return driver.onEvent(name, ev?.data || {});
+    });
+  }
+}
+
+async function liveCompanionRequest(mf, body) {
+  // Live call. It spends provider credit. This slice does not run it in tests.
+  const session = mf.api.agentSession;
+  if (!session?.connected?.()) return { ok: false, error: 'No AI provider is connected' };
+  try {
+    const res = await mf.backend('chat', {
+      method: 'POST',
+      headers: { ...mf.secrets.header('Provider'), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        provider: session.provider(),
+        base: session.base(),
+        model: session.model(),
+        messages: body.messages,
+        tools: body.tools,
+      }),
+    });
+    return await res.json();
+  } catch {
+    return { ok: false, error: 'Network error' };
   }
 }
 

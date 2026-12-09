@@ -27,7 +27,7 @@ function guess(obj) {
   if (obj?.userData?.actor?.spawn) return emptyCollision('NoCollision', 'none');
   if (name.includes('water') || obj?.userData?.isWater) return emptyCollision('Water', 'box');
   if (name === 'terrain' || (obj?.userData?.source === 'landscape' && name === 'terrain')) return emptyCollision('BlockAll', 'complex');
-  if (actorType === 'character' || actorType === 'npc') return emptyCollision('Pawn', 'capsule');
+  if (actorType === 'character' || actorType === 'npc' || actorType === 'ai_agent') return emptyCollision('Pawn', 'capsule');
   return emptyCollision('BlockAll', 'box');
 }
 

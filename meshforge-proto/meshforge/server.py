@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi import Request, Body
 
+from .agent_gateway import router as agent_router
 from .plugins.manager import PluginManager, install_log_filter
 from . import autosave as autosave_mod
 
@@ -184,6 +185,8 @@ def delete_job(jid: str):
     shutil.rmtree(j.dir, ignore_errors=True); jobs.jobs.pop(jid)
     return {"ok": True}
 
+
+app.include_router(agent_router)
 
 # v6: scene files (scene.json + meshes/) live in data/scenes/<name>/ (or MESHFORGE_SCENES_DIR) and are served at /scenes/
 SCENES = Path(os.environ.get("MESHFORGE_SCENES_DIR") or (Path(__file__).resolve().parent.parent / "data" / "scenes"))

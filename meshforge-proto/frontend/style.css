@@ -1,4 +1,17 @@
 /* Original stylesheet; layout inspired by common DCC-tool conventions. */
+#playHud{position:absolute;inset:0;pointer-events:none;z-index:6}
+#playHud[hidden]{display:none}
+.hud-cross{position:absolute;left:50%;top:46%;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;border-radius:50%;opacity:.85}
+.hud-prompt{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);background:#000a;color:var(--text);padding:4px 8px;border-radius:4px}
+.hud-chip{position:absolute;top:36px;right:8px;background:#000a;color:var(--text);padding:3px 8px;border-radius:4px}
+.hud-companion{position:absolute;left:8px;bottom:36px;max-width:340px;background:#000a;color:var(--text);padding:6px 8px;border-radius:4px}
+#playSetup{position:fixed;top:40px;right:12px;width:320px;max-height:calc(100vh - 70px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--wid);z-index:30;padding:10px;border-radius:6px;box-shadow:0 12px 40px #000a}
+#playSetup[hidden]{display:none}
+#playSetup h2{margin:0 0 6px;font-size:13px}
+#playSetup .step{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px}
+#playSetup .err{color:var(--err)}
+#playSetup select.txt,#playSetup .txt{width:100%}
+#playSetup .btn.on{background:var(--acc);color:#fff}
 :root{--bg:#1d1d1d;--area:#303030;--panel:#2b2b2b;--hdr:#232323;--line:#1a1a1a;--wid:#545454;--wid2:#3d3d3d;--text:#d9d9d9;--mute:#8f8f8f;--acc:#4f7fd6;--orange:#e8963a;--ok:#6bbf59;--err:#e05555}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:12px/1.35 "DejaVu Sans",Inter,system-ui,sans-serif;overflow:hidden}
 body{display:grid;grid-template-rows:28px 1fr 26px}

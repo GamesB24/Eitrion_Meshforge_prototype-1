@@ -1,7 +1,9 @@
 // Play mode, actors, collision editing, and the script editor host.
 // Original MIT code. The Worker runs gameplay scripts. The page only applies the command list.
 import { createAssetEditor } from './asset_editor.js';
-import { normaliseActor, blankBlueprint, instanceFromBlueprint, isActorType, publicActor, ACTOR_LABELS } from './actors.js';
+import { normaliseActor, blankBlueprint, instanceFromBlueprint, isActorType, publicActor, ACTOR_LABELS, ACTOR_TYPES } from './actors.js';
+import { mountPlaySetup } from './playflow_ui.js';
+import { migrate as migratePlayConfig, validatePlayConfig } from './runtime/playconfig.js';
 import {
   COMPONENT_TYPES, LATER_NOTE, addComponentTo, applyBrainCommand, collisionFromComponent, componentFromCollision,
   componentSummary, consumeBrainInterval, materialEventsFrom, patchComponent, publicComponents, removeComponentFrom,
@@ -27,6 +29,8 @@ export function installGameplay(ctx) {
   let scriptSeq = 1;
   const keys = new Set();
   let playing = false;
+  let playConfig = null;
+  let playRuntime = null;
   let snap = [];
   const born = new Set();
   const sessions = new Map();
@@ -89,7 +93,12 @@ export function installGameplay(ctx) {
     const col = document.createElement('label');
     col.className = 'ib';
     col.innerHTML = '<input id="colDbg" type="checkbox"> Collision';
-    bar.append(play, stop, col);
+    const setupBtn = document.getElementById('playSetupBtn');
+    bar.append(play, setupBtn || document.createElement('span'), stop, col);
+    if (!setupBtn) {
+      const made = bar.querySelector('span');
+      if (made) made.remove();
+    }
     play.onclick = () => runPlay();
     stop.onclick = () => stopPlay();
     col.querySelector('input').onchange = (e) => collisionView.set(e.target.checked, ctx.getModel());
@@ -276,7 +285,30 @@ export function installGameplay(ctx) {
     snap = [];
   }
 
+  function sceneIndex() {
+    return {
+      actors: listActors().map((a) => ({ id: a.id, type: a.type, name: a.name, spawn: a.spawn, tags: a.tags, slot: a.actor?.slot ?? null })),
+      blueprints: library.blueprints.map((b) => ({ id: b.id, actorType: b.actorType, name: b.name })),
+    };
+  }
+  function useNewRuntime() {
+    return !!(playRuntime && playConfig && validatePlayConfig(playConfig, sceneIndex()).ok);
+  }
   async function runPlay() {
+    if (playing || playRuntime?.play?.state?.().playing) return { ok: true, playing: true };
+    if (useNewRuntime()) {
+      const configured = await playRuntime.configure(playConfig);
+      if (!configured.ok) {
+        ctx.status(configured.message || 'Play setup is incomplete');
+        return configured;
+      }
+      const started = await playRuntime.start();
+      if (started.ok) {
+        document.getElementById('playBtn')?.classList.add('on');
+        ctx.status('Playing. V switches view. Escape stops.');
+      } else ctx.status(started.message || 'Play did not start');
+      return started;
+    }
     if (playing) return { ok: true, playing: true };
     ensureAll(ctx.getModel());
     takeSnap();
@@ -303,6 +335,13 @@ export function installGameplay(ctx) {
     return { ok: true, playing: true, runtime: useWorker ? 'worker' : 'restricted' };
   }
   async function stopPlay() {
+    if (playRuntime?.play?.state?.().playing) {
+      const stopped = await playRuntime.stop();
+      document.getElementById('playBtn')?.classList.remove('on');
+      ctx.status('Stopped. Transforms are back where Play started.');
+      ctx.updateInfo?.();
+      return stopped;
+    }
     if (!playing && !snap.length) return { ok: true, playing: false };
     playing = false;
     disarmVoices();
@@ -435,6 +474,8 @@ export function installGameplay(ctx) {
     }));
     for (const obj of nodes) {
       for (const comp of obj.userData.components || []) {
+        const agentComp = (obj.userData.components || []).find((c) => c.type === 'agent');
+        if (actorOf(obj).type === 'ai_agent' && agentComp?.defaultDriver === 'panel') continue;
         if (!consumeBrainInterval(comp, dt)) continue;
         const bus = window.MeshForge?.bus;
         const replies = bus?.emit('ai:brain', {
@@ -497,6 +538,10 @@ export function installGameplay(ctx) {
     if (collisionView.visible()) collisionView.rebuild(ctx.getModel());
   }
   function tick(dt) {
+    if (playRuntime?.play?.state?.().playing) {
+      playRuntime.step(dt || 0);
+      return;
+    }
     if (!playing || frame) return;
     frame = step(dt || 0).finally(() => { frame = null; });
   }
@@ -557,14 +602,14 @@ export function installGameplay(ctx) {
   function setActorType(id, type) {
     const obj = resolve(id);
     if (!obj) return { ok: false, error: 'No actor' };
-    if (!isActorType(type)) return { ok: false, error: 'Actor type must be static, character, npc, or level' };
+    if (!isActorType(type)) return { ok: false, error: 'Actor type must be ' + ACTOR_TYPES.join(', ') };
     const before = actorOf(obj).type;
     const mesh = obj.isMesh ? obj : obj.children?.find((c) => c.isMesh);
     const beforeCol = mesh ? publicCollision(mesh.userData.collision) : null;
     const applyType = (next, col) => {
       actorOf(obj).type = next;
       if (mesh && col) setCollision(mesh, col);
-      if (mesh && (next === 'character' || next === 'npc') && col == null) setCollision(mesh, { preset: 'Pawn', type: 'capsule' });
+      if (mesh && (next === 'character' || next === 'npc' || next === 'ai_agent') && col == null) setCollision(mesh, { preset: 'Pawn', type: 'capsule' });
       refreshDetails();
     };
     applyType(type, null);
@@ -967,7 +1012,7 @@ export function installGameplay(ctx) {
     const col = publicCollision(mesh?.userData?.collision || obj.userData.collision);
     body.innerHTML = `
       <div class="row"><span>Name</span><b>${esc(obj.name || 'Scene')}</b></div>
-      <div class="row"><span>Type</span><select id="actorType">${['static', 'character', 'npc', 'level'].map((t) => `<option value="${t}" ${actor.type === t ? 'selected' : ''}>${ACTOR_LABELS[t]}</option>`).join('')}</select></div>
+      <div class="row"><span>Type</span><select id="actorType">${ACTOR_TYPES.map((t) => `<option value="${t}" ${actor.type === t ? 'selected' : ''}>${ACTOR_LABELS[t]}</option>`).join('')}</select></div>
       <label class="chk"><input id="actorSpawn" type="checkbox" ${actor.spawn ? 'checked' : ''}> Spawn point</label>
       <div class="hint0">Blueprint: ${esc(actor.blueprintId || 'none')}${actor.scriptOverride ? ' · script override' : ''}</div>
       <div class="hint0">Collision: ${col ? esc(col.preset + ' / ' + col.type) : 'none'}</div>
@@ -1064,7 +1109,7 @@ export function installGameplay(ctx) {
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
 
   addEventListener('keydown', (e) => {
-    if (playing && e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) { e.preventDefault(); stopPlay(); return; }
+    if ((playing || playRuntime?.play?.state?.().playing) && e.key === 'Escape' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) { e.preventDefault(); stopPlay(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return;
     keys.add(e.key.toLowerCase());
     if (playing && e.key.toLowerCase() === 'e' && !e.repeat) interactLatch = true;
@@ -1098,6 +1143,11 @@ export function installGameplay(ctx) {
     library.blueprints = Array.isArray(pack.blueprints) ? pack.blueprints.map((bp) => blankBlueprint(bp)) : [];
     refreshBrowser();
   }
+  function callActorHook(id, hook, args) {
+    const obj = resolve(id);
+    if (!obj) return null;
+    return callHook(obj, hook, args, 0);
+  }
   function applyActorRecord(obj, rec) {
     if (!obj || !rec) return;
     if (rec.actor) obj.userData.actor = normaliseActor(rec.actor);
@@ -1107,15 +1157,68 @@ export function installGameplay(ctx) {
     if (rec.collision && obj.isGroup) obj.traverse((o) => { if (o.isMesh) setCollision(o, rec.collision); });
   }
 
+  function listCharacters() { return listActors().filter((a) => a.type === 'character'); }
+  function listAgents() { return listActors().filter((a) => a.type === 'ai_agent'); }
+  function listSpawns() { return listActors().filter((a) => a.spawn || (a.tags || []).includes('spawn')); }
+  function setPlayConfig(cfg, history = true) {
+    const next = migratePlayConfig(cfg);
+    const before = playConfig;
+    playConfig = next;
+    if (history) ctx.pushHistory?.({
+      label: 'Play setup',
+      undo() { playConfig = before; },
+      redo() { playConfig = next; },
+    });
+    return playConfig;
+  }
+  function loadPlayConfig(raw) {
+    playConfig = migratePlayConfig(raw);
+    return playConfig;
+  }
+  function createDefaultCharacter() {
+    const made = placePrimitive({ kind: 'capsule', name: 'Player', actorType: 'character', position: ctx.viewCenter?.() || [0, 0, 0], tags: ['player'] });
+    addComponent(made.id, { type: 'movement' });
+    const obj = resolve(made.id);
+    if (obj && ctx.THREE) {
+      const geo = new ctx.THREE.SphereGeometry(0.16, 10, 8);
+      geo.translate(0, 1.55, 0);
+      const head = new ctx.THREE.Mesh(geo, new ctx.THREE.MeshStandardMaterial({ color: 0xf0c8a0 }));
+      head.name = 'head';
+      head.userData.hideInFirstPerson = true;
+      head.userData.tags = ['hideInFirstPerson'];
+      obj.add(head);
+    }
+    return made;
+  }
+  function createDefaultCompanion() {
+    const at = ctx.viewCenter?.() || [1.2, 0, -1];
+    const made = placePrimitive({ kind: 'capsule', name: 'Companion', actorType: 'ai_agent', position: [at[0] + 1.2, at[1], at[2] - 1], tags: [] });
+    addComponent(made.id, { type: 'agent', agentLabel: 'Companion', defaultDriver: 'reflex', followDistance: 2.5, catchUpDistance: 30, allowBuild: false });
+    addComponent(made.id, { type: 'movement' });
+    return made;
+  }
+  mountPlaySetup({
+    getIndex: sceneIndex,
+    getConfig: () => playConfig,
+    setConfig: (cfg) => setPlayConfig(cfg, true),
+    createCharacter: createDefaultCharacter,
+    createCompanion: createDefaultCompanion,
+    placeSpawn: () => addSpawn({ name: 'Spawn', position: ctx.viewCenter?.() || [0, 0, 0] }),
+    selectedId: () => idOf(ctx.editor?.sel),
+    play: () => runPlay(),
+    status: ctx.status,
+  });
+
   const api = {
     newProject, setLandscapeSize,
     generateLandscape: (opts) => ctx.generateLandscape?.(opts) || { ok: false, error: 'Landscape is not ready' },
     sendLandscapeToScene: () => ctx.sendLandscape?.() || { ok: false, error: 'Landscape is not ready' },
     placePrimitive, setActorType, setCollision: setCollisionOn, setScript, getScript, attachScript, detachScript,
     listComponents, addComponent, removeComponent, setComponent,
-    addSpawn, createBlueprint, spawnActor, listActors, listScriptables,
+    addSpawn, createBlueprint, spawnActor, listActors, listCharacters, listAgents, listSpawns, listScriptables,
+    getPlayConfig: () => playConfig, setPlayConfig, loadPlayConfig, attachRuntime: (rt) => { playRuntime = rt; },
     validateScript: (source) => { const errors = validateScript(source); return { ok: errors.length === 0, errors }; },
-    scriptTemplate: templateSource, runPlay, stopPlay, saveProject,
+    scriptTemplate: templateSource, runPlay, stopPlay, saveProject, callActorHook,
     exportScriptLibrary: exportLibrary, loadScriptLibrary: loadLibrary, applyActorRecord, rebindScripts,
     agentVoice: { hear(who, text) { heard.push({ who: who || 'agent', text: String(text || '') }); editorUi.log('Heard ' + (who || 'agent') + ': ' + text); } },
     limits: SANDBOX_LIMITS_TEXT,

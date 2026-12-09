@@ -45,6 +45,14 @@ See [docs/meshops.md](docs/meshops.md) for Python/JS four-view carving, approxim
 ## Local plugins (new in v7.1)
 MeshForge supports trusted local plugins with top-bar workspace tabs, sidebar/bottom panels, the existing `window.MeshForge` scene API, optional FastAPI routes, threaded progress jobs, and session-only secret helpers. Install by dropping a plugin folder or zip into `plugins/` and restarting; manage enabled state and errors in **File ▸ Plugins…**. The `_example` plugin is included. Offline viewer mode skips plugins. **There is no plugin sandbox**; only install code you trust. See [docs/plugins.md](docs/plugins.md).
 
+## Play Setup and Agent Link
+
+Play Setup (the button next to Play) saves `game.playConfig` on the scene. The steps are gameplay mode, 1st or 3rd person view, main Character, companion AI Agent, and a spawn point. Press Play. `V` blends the camera between the two views. `WASD` moves, Shift runs, Space jumps, `E` interacts, Escape stops and puts the scene back.
+
+If the scene has no saved play config, the old Play button still runs.
+
+An external agent connects to `ws://127.0.0.1:8000/agent/link` with a dev token from `POST /api/agent/tokens` (localhost only, memory only). See [docs/play-mode.md](docs/play-mode.md) and [docs/agent-protocol.md](docs/agent-protocol.md). The companion's reflex follow does not call a model. The built-in panel driver does, and it spends provider credit; that live call is not part of the default tests.
+
 ## Viewport controls
 MMB drag orbit · Shift+MMB pan · wheel zoom · left button selects (or orbits/pans/zooms with those shelf tools) · Numpad 1/3/7 front/right/top (Ctrl = opposite; 1/3/7 on the top row also work) · 5 persp/ortho · `.` or Home frame · Z toggle wireframe · click gizmo axes to snap. Shading: wireframe / solid / matcap / vertex colour, wireframe overlay, grid.
 

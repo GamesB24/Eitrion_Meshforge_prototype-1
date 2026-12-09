@@ -178,6 +178,7 @@ export function createSceneIO(ctx) {
   }
 
   function exportScene() {
+    // Unknown top-level blocks (and game.*) stay. Only version, units, and objects are rewritten.
     const base = manifest ? JSON.parse(JSON.stringify(manifest)) : { version: 1 };
     const src = new Map((manifest?.objects || []).map((o) => [String(o.id), o]));
     base.version = 1; base.up = base.up || 'Y'; base.units = base.units || 'm'; base.generator = 'MeshForge 8.0';

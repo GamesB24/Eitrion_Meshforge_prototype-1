@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MeshForge 8.0 · Image to 3D</title>
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icon.png"><link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/","@dimforge/rapier3d-compat":"./vendor/rapier/rapier.mjs"}}</script>
 </head>
 <body>
 <header class="topbar">
@@ -56,6 +56,7 @@
   <section class="viewport">
     <div class="vheader">
       <select id="mode" class="dd"><option value="object">Object Mode</option><option value="edit">Edit Mode</option><option value="sculpt">Sculpt Mode</option><option value="pose">Pose Mode</option></select>
+      <button id="playSetupBtn" class="ib" type="button">Play Setup</button>
       <div class="seg sm" id="selModes" hidden><button data-v="vert" class="on" title="Vertex select (1)">Vert</button><button data-v="edge" title="Edge select (2)">Edge</button><button data-v="face" title="Face select (3)">Face</button></div>
       <span class="sep"></span>
       <button class="ib on" data-view="persp" id="perspBtn" title="Perspective / Ortho (Numpad 5)">Persp</button>
@@ -67,6 +68,7 @@
       </div>
     </div>
     <canvas id="c"></canvas>
+    <div id="playHud" hidden></div>
     <canvas id="gizmo" width="96" height="96" title="Click an axis to snap the view"></canvas>
     <div id="outliner" class="outliner" hidden>
       <div class="ohead"><b>Scene</b><span class="grow"></span><button id="oDup" title="Duplicate (Shift+D)">⧉</button><button id="oDel" title="Delete (Delete)">🗑</button><button id="oPhoto" title="Show the original photo" hidden>📷</button></div>

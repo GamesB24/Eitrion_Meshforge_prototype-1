@@ -2,7 +2,8 @@
 // A component is data on an actor or a blueprint. Behaviours move during Play.
 // The AI brain may only return a whitelisted command. It cannot run script text.
 
-export const COMPONENT_TYPES = ['mesh', 'collision', 'material', 'behaviour', 'brain', 'voice'];
+export const COMPONENT_TYPES = ['mesh', 'collision', 'material', 'behaviour', 'brain', 'voice', 'movement', 'agent'];
+export const AGENT_DRIVERS = ['reflex', 'panel', 'link'];
 export const BEHAVIOUR_KINDS = ['wander', 'patrol', 'follow', 'face', 'idle'];
 
 // Commands a brain may apply to its own actor. MeshForge.actions names that
@@ -65,6 +66,20 @@ export function normaliseComponent(raw) {
     base.hear = raw.hear !== false;
     base.speak = raw.speak !== false;
     base.lang = text(raw.lang || 'en-US', 24) || 'en-US';
+  } else if (raw.type === 'movement') {
+    base.walk = Math.max(0, num(raw.walk, 3.5));
+    base.run = Math.max(0, num(raw.run, 6.5));
+    base.jump = num(raw.jump, 5.5);
+    base.gravity = num(raw.gravity, -20);
+    base.stepHeight = Math.max(0, num(raw.stepHeight, 0.35));
+    base.killY = num(raw.killY, -50);
+    base.airControl = Math.min(1, Math.max(0, num(raw.airControl, 0.3)));
+  } else if (raw.type === 'agent') {
+    base.agentLabel = text(raw.agentLabel || '', 80);
+    base.defaultDriver = AGENT_DRIVERS.includes(raw.defaultDriver) ? raw.defaultDriver : 'reflex';
+    base.followDistance = Math.max(0, num(raw.followDistance, 2.5));
+    base.catchUpDistance = Math.max(0, num(raw.catchUpDistance, 30));
+    base.allowBuild = raw.allowBuild === true;
   }
   return base;
 }
@@ -80,7 +95,7 @@ export function publicComponents(list) {
 
 export function prepareComponent(raw) {
   if (!raw || typeof raw !== 'object') return { ok: false, error: 'A component needs a type' };
-  if (!COMPONENT_TYPES.includes(raw.type)) return { ok: false, error: 'Unknown component type. Use mesh, collision, material, behaviour, brain, or voice.' };
+  if (!COMPONENT_TYPES.includes(raw.type)) return { ok: false, error: 'Unknown component type. Use mesh, collision, material, behaviour, brain, voice, movement, or agent.' };
   if (raw.type === 'behaviour' && raw.kind && !BEHAVIOUR_KINDS.includes(raw.kind)) {
     return { ok: false, error: 'Unknown behaviour. Use wander, patrol, follow, face, or idle.' };
   }
@@ -157,6 +172,8 @@ export function componentSummary(comp) {
   if (row.type === 'behaviour') return row.kind;
   if (row.type === 'brain') return row.goal ? row.goal.slice(0, 42) : 'connected agent';
   if (row.type === 'voice') return row.enabled ? 'on' : 'off';
+  if (row.type === 'movement') return 'walk ' + row.walk;
+  if (row.type === 'agent') return (row.agentLabel || 'agent') + ' · ' + row.defaultDriver;
   return row.type;
 }
 

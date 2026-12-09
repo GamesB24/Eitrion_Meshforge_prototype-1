@@ -4,13 +4,15 @@
 
 import { normaliseComponent, publicComponents } from './components.js';
 
-export const ACTOR_TYPES = ['static', 'character', 'npc', 'level'];
+export const ACTOR_TYPES = ['static', 'character', 'npc', 'level', 'ai_agent', 'camera'];
 
 export const ACTOR_LABELS = {
   static: 'Static',
   character: 'Character',
   npc: 'NPC/AI',
   level: 'Level',
+  ai_agent: 'AI Agent',
+  camera: 'Camera',
 };
 
 export function isActorType(value) {
@@ -27,6 +29,9 @@ export function blankActor(type = 'static') {
     tags: [],
     overrides: [],
     team: null,
+    controller: null,
+    slot: null,
+    companionOffset: null,
   };
 }
 
@@ -44,6 +49,11 @@ export function normaliseActor(raw, fallback = 'static') {
   const tagged = base.tags.find((t) => t.startsWith('team:'));
   base.team = raw.team ? String(raw.team) : (tagged ? tagged.slice(5) : null);
   if (base.team && !base.tags.includes('team:' + base.team)) base.tags.push('team:' + base.team);
+  base.controller = null;
+  base.slot = raw.slot == null || raw.slot === '' ? null : (Number.isFinite(+raw.slot) ? (+raw.slot | 0) : null);
+  base.companionOffset = Array.isArray(raw.companionOffset) && raw.companionOffset.length >= 3
+    ? [+raw.companionOffset[0] || 0, +raw.companionOffset[1] || 0, +raw.companionOffset[2] || 0]
+    : null;
   return base;
 }
 
@@ -117,5 +127,7 @@ export function publicActor(actor) {
     overrides: row.overrides.slice(),
     team: row.team,
     componentsOverride: row.componentsOverride,
+    slot: row.slot,
+    companionOffset: row.companionOffset ? row.companionOffset.slice() : null,
   };
 }

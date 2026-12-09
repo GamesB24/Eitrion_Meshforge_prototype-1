@@ -25,6 +25,8 @@ The interface borrows only *layout and interaction conventions* common to 3D too
 | PartCrafter / OmniPart (planned) | MIT | verify weight licences on their HF pages before shipping (not checked this run) |
 | TRELLIS.2 (planned) | MIT, **but** nvdiffrast / nvdiffrec are under the NVIDIA Source Code License: research/evaluation (non-commercial) use only | needs replacement or a licence from NVIDIA for a commercial product |
 | Modal SDK (optional) | Apache-2.0 | |
+| `@dimforge/rapier3d-compat` 0.21.0, vendored at `frontend/vendor/rapier/` | Apache-2.0 | The ES module inlines its WebAssembly. `LICENSE` and `VERSION` sit beside `rapier.mjs`. MeshForge does not copy that engine's examples. |
+| `rust/ethri-kernels` | MIT | Original grid A*. The built browser package is committed under `frontend/wasm/ethri_kernels/` so `run.sh` does not need Rust. |
 | **Avoided:** pymeshlab / MeshLab (GPL-3.0), Hunyuan3D (licence excludes UK/EU), Blender code (GPL-3.0) | | |
 
 ## Alternative: ship as a Blender add-on
