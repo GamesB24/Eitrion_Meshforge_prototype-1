@@ -1,0 +1,1240 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": {
+    "actions": [
+      "meshforge-proto/frontend/app.js",
+      "meshforge-proto/frontend/progmat.js",
+      "meshforge-proto/frontend/gameplay.js"
+    ],
+    "tools": "meshforge-proto/plugins/ai-agent/tools.js"
+  },
+  "notes": [
+    "MeshForge.actions is assembled in frontend/app.js from agentActions, createProgramActions(), and installGameplay().api.",
+    "The AI Agent plugin only calls names listed in plugins/ai-agent/tools.js. There is no eval."
+  ],
+  "actionCount": 54,
+  "toolCount": 57,
+  "actions": [
+    {
+      "name": "addPrimitive",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "transform",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "createMaterial",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "duplicateMaterial",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "assignMaterial",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "editMaterial",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "setMode",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "generateLandscape",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "setLandscape",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "decimate",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "retopo",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "snapToFloor",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "startGenerate",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "carveFromImages",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "exportScene",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "editSelectAll",
+      "source": "meshforge-proto/frontend/app.js"
+    },
+    {
+      "name": "createProgrammableMaterial",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "editProgrammableMaterial",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "buildProgrammableMaterial",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "listMaterialParams",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "setMaterialParam",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "listMaterialStates",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "setMaterialState",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "saveMaterialState",
+      "source": "meshforge-proto/frontend/progmat.js"
+    },
+    {
+      "name": "newProject",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "setLandscapeSize",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "sendLandscapeToScene",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "placePrimitive",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "setActorType",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "setCollision",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "setScript",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "getScript",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "attachScript",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "detachScript",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "listComponents",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "addComponent",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "removeComponent",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "setComponent",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "addSpawn",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "createBlueprint",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "spawnActor",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "listActors",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "listScriptables",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "validateScript",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "scriptTemplate",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "runPlay",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "stopPlay",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "saveProject",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "exportScriptLibrary",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "loadScriptLibrary",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "applyActorRecord",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "rebindScripts",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "agentVoice",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    },
+    {
+      "name": "limits",
+      "source": "meshforge-proto/frontend/gameplay.js"
+    }
+  ],
+  "tools": [
+    {
+      "name": "list_objects",
+      "description": "List objects in the open level.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "select_object",
+      "description": "Select one object by id or name.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "add_primitive",
+      "description": "Add a cube, sphere, plane, sky, or water. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "transform_object",
+      "description": "Move, rotate (degrees) or scale one object. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "array"
+          },
+          "rotation": {
+            "type": "array"
+          },
+          "scale": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "duplicate_object",
+      "description": "Duplicate an object. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_object",
+      "description": "Delete an object after the user confirms. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "create_material",
+      "description": "Create a material. colour is #rrggbb. Optional Chibili fields: bands, shade, rim.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "bands": {
+            "type": "number"
+          },
+          "shade": {
+            "type": "string"
+          },
+          "rim": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "duplicate_material",
+      "description": "Duplicate a material by id.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "assign_material",
+      "description": "Assign a material to an object.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "material": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "material"
+        ]
+      }
+    },
+    {
+      "name": "edit_material",
+      "description": "Change a material colour or Chibili fields.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "bands": {
+            "type": "number"
+          },
+          "shade": {
+            "type": "string"
+          },
+          "rim": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "set_mode",
+      "description": "Object, edit, sculpt, or pose. Pose needs a rigged GLB.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      }
+    },
+    {
+      "name": "set_camera",
+      "description": "Set the camera position, target, and optional fov.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "array"
+          },
+          "target": {
+            "type": "array"
+          },
+          "fov": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "landscape_generate",
+      "description": "Randomise the landscape. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "seed": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "landscape_params",
+      "description": "Change landscape numbers such as water level or tree count.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "patch": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "patch"
+        ]
+      }
+    },
+    {
+      "name": "send_landscape",
+      "description": "Copy the landscape into the level at its world size. Optional scale or size in metres. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scale": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number"
+          },
+          "position": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "name": "decimate",
+      "description": "Reduce triangles on one mesh. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      }
+    },
+    {
+      "name": "retopo",
+      "description": "Retopologise one mesh. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "snap_to_floor",
+      "description": "Drop objects onto a floor height. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "floorY": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "generate_from_image",
+      "description": "Start a TripoSR job from an image the user dropped in the chat. The finished mesh is one undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "text_to_image",
+      "description": "PAID. Ask the connected provider for one image. OpenAI, xAI, or a compatible image endpoint. Spends API credit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      }
+    },
+    {
+      "name": "make_views",
+      "description": "OPTIONAL and PAID. Four Gemini image calls (front, back, left, right) using the separate Google key. Spends API credit four times.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      }
+    },
+    {
+      "name": "views_to_mesh",
+      "description": "Turn the four views into a mesh with voxel carve, or the front view through TripoSR if carve is not asked.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "export_scene",
+      "description": "Download the level as glb or obj.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "edit_select_all",
+      "description": "In Edit Mode, select all vertices, edges, or faces.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createProgrammableMaterial",
+      "description": "Create a programmable material. Optional preset: screen, hologram, water, or panel. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "editProgrammableMaterial",
+      "description": "Edit a programmable material brief, GLSL snippet, parameters, states, PBR, or UV options. The snippet is GLSL, not JavaScript. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "glsl": {
+            "type": "string"
+          },
+          "params": {
+            "type": "array"
+          },
+          "states": {
+            "type": "object"
+          },
+          "pbr": {
+            "type": "object"
+          },
+          "uv": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "buildProgrammableMaterial",
+      "description": "Build a programmable material from a text brief with the connected AI provider. Fails with a clear message if no provider is connected. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "brief": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "brief"
+        ]
+      }
+    },
+    {
+      "name": "listMaterialParams",
+      "description": "List declared parameters and live values for a programmable material or an object.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      }
+    },
+    {
+      "name": "setMaterialParam",
+      "description": "Set one live parameter. blendMs eases to the new value. This does not create an undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {},
+          "blendMs": {
+            "type": "number"
+          },
+          "slot": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "name",
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "listMaterialStates",
+      "description": "List named states on a programmable material.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      }
+    },
+    {
+      "name": "setMaterialState",
+      "description": "Blend a programmable material to a named state. This does not create an undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "blendMs": {
+            "type": "number"
+          },
+          "slot": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "saveMaterialState",
+      "description": "Save the current parameter values as a named state. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "listScriptables",
+      "description": "List actors, blueprints, and programmable materials that can hold a script.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getScript",
+      "description": "Read one script or a programmable material GLSL snippet.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "setScript",
+      "description": "Set a gameplay script on an actor. One undo step. The script is sandboxed and cannot touch the page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ]
+      }
+    },
+    {
+      "name": "validateScript",
+      "description": "Check a script without saving it. Returns errors with line numbers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ]
+      }
+    },
+    {
+      "name": "attachScript",
+      "description": "Attach an existing script record to an actor. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "scriptId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scriptId"
+        ]
+      }
+    },
+    {
+      "name": "detachScript",
+      "description": "Remove the script from an actor. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "createBlueprint",
+      "description": "Create a blueprint asset. actorType is static, character, npc, or level. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "primitive": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          },
+          "collision": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "spawnActor",
+      "description": "Place an actor from a blueprint. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "blueprint": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "array"
+          },
+          "scale": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "blueprint"
+        ]
+      }
+    },
+    {
+      "name": "setActorType",
+      "description": "Change an actor type: static, character, npc, or level. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      }
+    },
+    {
+      "name": "listActors",
+      "description": "List actors with type, transform, collision, components, and spawn flag.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listComponents",
+      "description": "List components on an actor or a blueprint.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "addComponent",
+      "description": "Add a component to an actor or blueprint. type is mesh, collision, material, behaviour, brain, or voice. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "component": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "component"
+        ]
+      }
+    },
+    {
+      "name": "removeComponent",
+      "description": "Remove one component by id. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "componentId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "componentId"
+        ]
+      }
+    },
+    {
+      "name": "setComponent",
+      "description": "Edit one component. Behaviour kinds are wander, patrol, follow, face, and idle. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "componentId": {
+            "type": "string"
+          },
+          "patch": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "componentId",
+          "patch"
+        ]
+      }
+    },
+    {
+      "name": "runPlay",
+      "description": "Start Play mode. Scripts run until stopPlay.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "stopPlay",
+      "description": "Stop Play mode and restore transforms.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "newProject",
+      "description": "Start a new empty project. Asks first. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "setLandscapeSize",
+      "description": "Set the landscape square size in metres and an optional height. Depth uses the same edge as width. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number"
+          },
+          "depth": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "placePrimitive",
+      "description": "Place a cube, sphere, capsule, plane, building, or spawn. Sets actor type, scale, position, and collision. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "array"
+          },
+          "scale": {
+            "type": "array"
+          },
+          "rotation": {
+            "type": "array"
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "collision": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    {
+      "name": "setCollision",
+      "description": "Set collision on an actor. preset is BlockAll, OverlapAll, NoCollision, Pawn, or Water. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "addSpawn",
+      "description": "Add a spawn point actor. Optional team is saved on the actor and listed. One undo step.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "array"
+          },
+          "team": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "openProject",
+      "description": "Open a .mfproj from a url. Actors, scripts, collision and transforms are restored.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "setCameraClip",
+      "description": "Set the camera near and far planes in metres.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "near": {
+            "type": "number"
+          },
+          "far": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "getGroundHeight",
+      "description": "Height of the terrain at x, z.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "z"
+        ]
+      }
+    },
+    {
+      "name": "saveProject",
+      "description": "Save the open level as a .mfproj file on this computer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    }
+  ]
+}
