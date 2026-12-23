@@ -116,3 +116,22 @@ MeshForge.model;                                         // the loaded THREE.Obj
 ```
 
 `loadGLB` replaces the current model (like the import button), resolves with the loaded object and rejects on a bad URL/file. `exportGLB` rejects if no model is loaded.
+
+## 5. Headless smoke test (no GPU, no keys)
+
+This recipe was checked on Linux with the editor server only. It does not need TripoSR weights or an API key.
+
+`MESHFORGE_CLOUD=mock` is an explicit demo adapter. It returns a sample 3-part mesh. It does not reconstruct the input image. If `MESHFORGE_CLOUD` is unset, a `runner=cloud` job fails and does not invent a mesh.
+
+```bash
+cd meshforge-proto
+MESHFORGE_CLOUD=mock MESHFORGE_PORT=8000 python -m meshforge.server
+```
+
+Wait until `GET http://127.0.0.1:8000/api/config` returns JSON. Then either poll a `POST /api/jobs` call with `runner=cloud`, or run:
+
+```bash
+MESHFORGE_CLOUD=mock python -m meshforge.api --image cutout.png --out /tmp/mf-smoke --runner cloud --quiet
+```
+
+A real local TripoSR mesh still needs `./run.sh --setup` (or the Windows setup) and is practical on a GPU.

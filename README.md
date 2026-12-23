@@ -55,6 +55,21 @@ python -m meshforge.server
 
 Open http://127.0.0.1:8000 . Without an NVIDIA GPU the server can still boot; a generation then runs on CPU and is much slower.
 
+## For AI agents
+
+Start with [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt).
+
+| Surface | Where |
+|---|---|
+| Python / CLI | `meshforge.api.generate_mesh`, `python -m meshforge.api` in `meshforge-proto/` |
+| HTTP | http://127.0.0.1:8000 — routes in [meshforge-proto/docs/openapi.json](meshforge-proto/docs/openapi.json) |
+| Browser | `window.MeshForge` and `MeshForge.actions` on the editor page |
+| Agent guide | [AGENTS.md](AGENTS.md) |
+| Link index | [llms.txt](llms.txt) |
+| Action catalog | [meshforge-proto/docs/agent-actions.json](meshforge-proto/docs/agent-actions.json) |
+| HTTP schema | [meshforge-proto/docs/openapi.json](meshforge-proto/docs/openapi.json) |
+| Skill | [skills/meshforge-image-to-3d/SKILL.md](skills/meshforge-image-to-3d/SKILL.md) |
+
 ## System requirements
 
 | | |
@@ -74,7 +89,7 @@ The input image is kept up to 1024 px on the long side. The mesh grid defaults t
 - Clearer topology than marching cubes, without a new proprietary model in this release
 - Rig preview stays import-only. MeshForge does not auto-rig
 
-Not in this release: an AI agent inside the editor, a new foundation model, or automatic rigging.
+This release includes the AI Agent plugin in the editor. Not in this release: a new foundation model, or automatic rigging.
 
 ## Plugins
 
