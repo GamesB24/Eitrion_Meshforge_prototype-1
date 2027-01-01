@@ -1,0 +1,12 @@
+# Lightweight setup: the 3D editor, .mfproj projects, Play mode with Rapier physics, and Agent Link.
+# No PyTorch / TripoSR / GPU packages (those stay in requirements.txt for image-to-3D generation).
+#   py -m venv .venv
+#   .venv\Scripts\python -m pip install -r requirements-core.txt
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart
+Pillow
+numpy
+trimesh>=4
+requests
+websockets>=12

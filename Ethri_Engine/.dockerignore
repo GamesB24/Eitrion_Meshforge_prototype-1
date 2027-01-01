@@ -1,0 +1,16 @@
+# Used when building deploy/Dockerfile with the meshforge-proto folder as context.
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+data/
+autosave/
+third_party/
+rust/target/
+screenshots/
+*.mfproj
+.meshforge-runtime.json

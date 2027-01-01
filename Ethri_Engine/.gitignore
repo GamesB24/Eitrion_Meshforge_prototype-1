@@ -1,0 +1,29 @@
+.venv/
+data/*
+!data/scenes/
+!data/scenes/**
+autosave/
+*.mfproj
+.env
+.env.*
+third_party/
+__pycache__/
+models/
+diagnose.txt
+plugins/*/secrets*
+plugins/*/secrets/**
+plugins/*
+!plugins/_example/
+!plugins/_example/**
+!plugins/ai-agent/
+!plugins/ai-agent/**
+!plugins/plugins-state.json
+
+.meshforge-runtime.json
+
+# Google GNM weights are cached locally (~/.cache/gnm), never committed
+*.npz
+data/gnm_cache/
+
+# Documented multiplayer deploy defaults (no secrets)
+!deploy/.env.example

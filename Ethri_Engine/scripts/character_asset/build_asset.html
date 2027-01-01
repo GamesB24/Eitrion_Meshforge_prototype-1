@@ -1,0 +1,23 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/"}}</script></head><body><script type="module">
+// Builds frontend/assets/character/ethri_ch46.glb from Bhagath's FBX files with the engine's own FBX importer.
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/GLTFExporter.js';
+import { parseFBX, clipsFromFBX } from '/fbx_import.js';
+const get = async (u) => (await fetch(u)).arrayBuffer();
+function poseClip(name, src, t = 0) {
+  const tracks = src.tracks.map((tr) => { const n = tr.getValueSize(); const i = Math.max(0, tr.times.findIndex((x) => x >= t)); const v = tr.values.slice(i * n, i * n + n); const vv = new v.constructor(n * 2); vv.set(v); vv.set(v, n); return new tr.constructor(tr.name, [0, 1], vv); });
+  return new THREE.AnimationClip(name, 1, tracks);
+}
+window.build = async () => {
+  const { root, stats } = await parseFBX(await get('/charsrc/Ch46_nonPBR.fbx'), { name: 'Ch46', maxTextureSize: 1024, textureMime: 'image/jpeg' });
+  const walk = (await clipsFromFBX(await get('/charsrc/Walking.fbx'), { name: 'walk', inPlace: true }))[0];
+  const pr = (await clipsFromFBX(await get('/charsrc/with%20right%20hand.fbx'), { name: 'pickup_right', inPlace: true }))[0];
+  const pl = (await clipsFromFBX(await get('/charsrc/Pick%20Up%20Item%20with%20left%20hand.fbx'), { name: 'pickup_left', inPlace: true }))[0];
+  const idle = poseClip('idle', pr, 0);
+  const clips = [idle, walk, pr, pl];
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true, animations: clips, onlyVisible: false });
+  window.out = new Uint8Array(glb);
+  return { stats, clips: clips.map(c => [c.name, +c.duration.toFixed(3), c.tracks.length]), bytes: glb.byteLength };
+};
+window.ready = true;
+</script></body></html>

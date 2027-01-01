@@ -1,0 +1,46 @@
+# MeshForge
+
+> Local, MIT-licensed image-to-3D with a browser editor. Agents can generate a mesh from Python, the CLI, or HTTP, drive the open page through `window.MeshForge`, and read the committed action catalog and OpenAPI schema.
+
+MeshForge runs on the user's machine. Keys stay in the browser tab for the current session. Do not commit secrets, autosaves, user projects, or private meshes.
+
+Start with [AGENTS.md](AGENTS.md) for setup, tests, hard rules, and the headless mock smoke test.
+
+## Agent entry points
+
+- [AGENTS.md](AGENTS.md): Practical guide for coding and tool-using agents
+- [README.md](README.md): Human overview, Windows and Linux start, and the For AI agents table
+- [SECURITY.md](SECURITY.md): Session-only plugin keys and what not to commit
+- [Integration](meshforge-proto/docs/integration.md): Python `meshforge.api`, CLI, HTTP jobs, and `window.MeshForge`
+- [Action and tool catalog](meshforge-proto/docs/agent-actions.json): `MeshForge.actions` names and the 57 AI Agent plugin tools
+- [OpenAPI schema](meshforge-proto/docs/openapi.json): Static FastAPI export, including jobs, config, plugins, and autosave routes
+- [Image-to-3D skill](skills/meshforge-image-to-3d/SKILL.md): Agent Skill for running MeshForge locally
+
+## Editor and generation
+
+- [Architecture](meshforge-proto/docs/architecture.md): Server, job queue, engines, runners, and post-processing
+- [AI Agent plugin](meshforge-proto/docs/ai-agent.md): Connect a provider, whitelist tools, paid image steps
+- [AI hooks](meshforge-proto/docs/ai-hooks.md): UV panel tool registration
+- [Plugins](meshforge-proto/docs/plugins.md): Trusted local plugin host
+- [Scene import](meshforge-proto/docs/scene-import.md): `scene.json`, `MeshForge.loadScene`, `/api/scenes`
+- [Programmable materials](meshforge-proto/docs/programmable.md): GLSL materials, parameters, and states
+- [Components](meshforge-proto/docs/components.md): Actor components for mesh, collision, material, behaviour, brain, and voice
+- [Script editor guide](meshforge-proto/docs/script-editor-guide.md): Actors, blueprints, Play, and sandboxed scripts
+
+## Mesh, look, and assets
+
+- [Chibili](meshforge-proto/docs/chibili.md): Built-in toon shading
+- [Materials](meshforge-proto/docs/materials.md): Library, slots, paint, and textures
+- [Mesh operations](meshforge-proto/docs/meshops.md): Carve, Boolean, decimate, retopo, floor snap
+- [UV tools](meshforge-proto/docs/uv.md): Seams, unwrap, pack, and texture paint
+- [Rigging](meshforge-proto/docs/rigging.md): Import and preview a rigged GLB
+- [Post-processing](meshforge-proto/docs/postprocessing.md): Cleanup, smooth, remesh, and export
+- [Licensing](meshforge-proto/docs/licensing.md): Original MIT UI; no copied editor source
+
+## Project notes
+
+- [Requirements](meshforge-proto/docs/requirements.md): Hardware and optional cloud notes
+- [TripoSR code map](meshforge-proto/docs/triposr-code-map.md): How the bundled engine is wired
+- [Prototype README](meshforge-proto/README.md): Prototype layout, cloud flags, and editor controls
+- [Windows](meshforge-proto/WINDOWS.md): Native Windows setup and troubleshooting
+- [Contributing](CONTRIBUTING.md): Checks and secret rules for pull requests

@@ -1,0 +1,31 @@
+# Render Blueprint for the Ethri multiplayer server.
+# In Render: New > Blueprint, pick this repository. Render looks for render.yaml at the repo root,
+# so copy this file to the repository root (and keep rootDir below) or set the Blueprint path.
+services:
+  - type: web
+    name: ethri-town-square
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: meshforge-proto
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: ETHRI_MP_SERVE_CLIENT
+        value: "1"
+      - key: ETHRI_MP_MAX_ROOMS
+        value: "3"
+      - key: ETHRI_MP_MAX_PLAYERS_PER_ROOM
+        value: "20"
+      - key: ETHRI_MP_TICK_HZ
+        value: "20"
+      - key: ETHRI_MP_IDLE_TIMEOUT_S
+        value: "30"
+      - key: ETHRI_MP_SERVER_NAME
+        value: "Ethri Town Square"
+      - key: ETHRI_MP_REGION
+        value: "frankfurt"
+      - key: ETHRI_MP_ALLOWED_ORIGINS
+        value: "http://localhost,http://127.0.0.1,https://localhost,https://127.0.0.1,https://eitrion-meshforge-waitlist.ai.studio"

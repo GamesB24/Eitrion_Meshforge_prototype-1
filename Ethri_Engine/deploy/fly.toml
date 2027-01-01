@@ -1,0 +1,42 @@
+# Fly.io config for the Ethri multiplayer server. WebSocket-ready, London region by default.
+# Copy this file to the meshforge-proto folder before deploying (fly deploy reads ./fly.toml
+# and uses the Dockerfile path relative to that folder), or pass --config deploy/fly.toml.
+app = "ethri-town-square"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "deploy/Dockerfile"
+
+[env]
+  PORT = "8080"
+  ETHRI_MP_SERVE_CLIENT = "1"
+  ETHRI_MP_MAX_ROOMS = "3"
+  ETHRI_MP_MAX_PLAYERS_PER_ROOM = "20"
+  ETHRI_MP_TICK_HZ = "20"
+  ETHRI_MP_IDLE_TIMEOUT_S = "30"
+  ETHRI_MP_SERVER_NAME = "Ethri Town Square"
+  ETHRI_MP_REGION = "lhr"
+  ETHRI_MP_ALLOWED_ORIGINS = "http://localhost,http://127.0.0.1,https://localhost,https://127.0.0.1,https://eitrion-meshforge-waitlist.ai.studio"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 80
+    hard_limit = 120
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

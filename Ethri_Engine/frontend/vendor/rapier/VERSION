@@ -1,0 +1,5 @@
+@dimforge/rapier3d-compat
+0.21.0
+Apache-2.0
+Vendored as an ES module. The WebAssembly build is inlined in rapier.mjs, so the page does not need a bundler.
+Source map omitted. Licence: LICENSE in this folder.
