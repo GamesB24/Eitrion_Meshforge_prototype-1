@@ -1,0 +1,4 @@
+# Ethri multiplayer server dependencies (small, no GPU / AI packages).
+fastapi>=0.110
+uvicorn[standard]>=0.29
+websockets>=12

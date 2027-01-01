@@ -1,0 +1,267 @@
+{
+  "title": "Ethri logo pack",
+  "source": "Logos for Ethri (user-supplied zip, 26 SVG files)",
+  "note": "Originals are stored unchanged in this folder. ui/ holds contrast-adapted 256px PNG copies used by the dark UI (dark ink lifted to light grey, colour accents preserved, white plate removed from the Actor Class pawn). Original MIT code.",
+  "attached": [
+    {
+      "file": "Landscape mode settings Logo.svg",
+      "url": "assets/ethri-logos/Landscape mode settings Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/landscape-mode-settings-logo.png",
+      "depicts": "Mountain landscape with a purple sparkle",
+      "surfaces": [
+        "Top mode tab: Landscape (#tabLand)",
+        "Landscape panel section header: Topography (Reactive)",
+        "Content Browser right-click menu: Add > Systems > Landscape System, and Landscape System tiles"
+      ]
+    },
+    {
+      "file": "Material settings systems Logo.svg",
+      "url": "assets/ethri-logos/Material settings systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/material-settings-systems-logo.png",
+      "depicts": "Shaded material sphere with a gear",
+      "surfaces": [
+        "Top mode tab: Shader (#tabShader)",
+        "Content Browser right-click menu: Material and its Default / Dynamic / Smart submenu",
+        "Content Browser Material tiles (small badge, keeps the material colour swatch)",
+        "Shader panel headers: Material Slots, Material",
+        "Programmable material header"
+      ]
+    },
+    {
+      "file": "Actor class_pawn Logo_1.svg",
+      "url": "assets/ethri-logos/Actor class_pawn Logo_1.svg",
+      "uiUrl": "assets/ethri-logos/ui/actor-class-pawn-logo-1.png",
+      "depicts": "Grey chess-pawn actor on a white plate (plate removed in the UI copy)",
+      "surfaces": [
+        "Content Browser right-click menu: Actor Class Blueprint and submenu Character, Normal NPC, Static Mesh Actor, Camera",
+        "Content Browser Actor Blueprint tiles (non-AI)",
+        "Actor panel header",
+        "GNM Character (Demo) panel header"
+      ]
+    },
+    {
+      "file": "AI_Actor_class Logo_1.svg",
+      "url": "assets/ethri-logos/AI_Actor_class Logo_1.svg",
+      "uiUrl": "assets/ethri-logos/ui/ai-actor-class-logo-1.png",
+      "depicts": "Blue AI pawn with a blue sparkle",
+      "surfaces": [
+        "Content Browser right-click submenu: Actor Class Blueprint > AI Agent"
+      ]
+    },
+    {
+      "file": "AI_Actor class_pawn Logo_1.svg",
+      "url": "assets/ethri-logos/AI_Actor class_pawn Logo_1.svg",
+      "uiUrl": "assets/ethri-logos/ui/ai-actor-class-pawn-logo-1.png",
+      "depicts": "Blue AI pawn with a pale sparkle (variant of AI_Actor_class)",
+      "surfaces": [
+        "Content Browser AI Agent Actor Blueprint tiles"
+      ]
+    },
+    {
+      "file": "Game Systems logo.svg",
+      "url": "assets/ethri-logos/Game Systems logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/game-systems-logo.png",
+      "depicts": "Game controller with a gear",
+      "surfaces": [
+        "Content Browser right-click menu: Game System",
+        "Content Browser Game System tiles",
+        "Content Browser right-click menu: Add > Systems entry and its System tiles"
+      ]
+    },
+    {
+      "file": "Game_play mode & Systems logo.svg",
+      "url": "assets/ethri-logos/Game_play mode & Systems logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/game-play-mode-and-systems-logo.png",
+      "depicts": "Game controller with a play button",
+      "surfaces": [
+        "Viewport header: Play button (#playBtn)"
+      ]
+    },
+    {
+      "file": "Game play Merchanics_Systems Logo.svg",
+      "url": "assets/ethri-logos/Game play Merchanics_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/game-play-merchanics-systems-logo.png",
+      "depicts": "Player figure holding a controller, with a gear",
+      "surfaces": [
+        "Viewport header: Play Setup button (#playSetupBtn)"
+      ]
+    },
+    {
+      "file": "Pose setting logo.svg",
+      "url": "assets/ethri-logos/Pose setting logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/pose-setting-logo.png",
+      "depicts": "Joint-and-bone pose diagram",
+      "surfaces": [
+        "Viewport header: beside the Mode dropdown (Pose Mode is one of its options; highlighted while Pose Mode is active)",
+        "Rig & animation panel header"
+      ]
+    },
+    {
+      "file": "Water Systems logo.svg",
+      "url": "assets/ethri-logos/Water Systems logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/water-systems-logo.png",
+      "depicts": "Water droplet with a gear",
+      "surfaces": [
+        "Landscape panel section header: Water",
+        "Add menu: Water plane (Toon Water)"
+      ]
+    },
+    {
+      "file": "Render settings systems Logo.svg",
+      "url": "assets/ethri-logos/Render settings systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/render-settings-systems-logo.png",
+      "depicts": "Camera with a gear",
+      "surfaces": [
+        "Shader panel header: Chibili render settings"
+      ]
+    },
+    {
+      "file": "Link systems Logo.svg",
+      "url": "assets/ethri-logos/Link systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/link-systems-logo.png",
+      "depicts": "Chain link with a gear",
+      "surfaces": [
+        "Top bar: Agent Link status pill (#agentLinkPill)"
+      ]
+    },
+    {
+      "file": "Ai Link systems Logo.svg",
+      "url": "assets/ethri-logos/Ai Link systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/ai-link-systems-logo.png",
+      "depicts": "Chain link with a purple AI sparkle",
+      "surfaces": [
+        "Agent plugin panel header: Connect (provider / API key connection)"
+      ]
+    },
+    {
+      "file": "Chat Logo.svg",
+      "url": "assets/ethri-logos/Chat Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/chat-logo.png",
+      "depicts": "Speech bubble labelled Chat",
+      "surfaces": [
+        "Agent plugin panel header: Chat"
+      ]
+    },
+    {
+      "file": "Chat_ Systems Logo.svg",
+      "url": "assets/ethri-logos/Chat_ Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/chat-systems-logo.png",
+      "depicts": "Speech bubble with a gear",
+      "surfaces": [
+        "Top mode tab: Agent (pluginTab-ai-agent)"
+      ]
+    },
+    {
+      "file": "Cloud_Systems Logo.svg",
+      "url": "assets/ethri-logos/Cloud_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/cloud-systems-logo.png",
+      "depicts": "Cloud with a gear",
+      "surfaces": [
+        "Content Browser folder tree: Default Asset Library > Downloaded/Cloud Assets"
+      ]
+    },
+    {
+      "file": "Audio_Systems Logo.svg",
+      "url": "assets/ethri-logos/Audio_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/audio-systems-logo.png",
+      "intendedFutureFeature": "Audio Systems",
+      "surfaces": [
+        "Content Browser header: Audio button (#audioBtn)",
+        "Audio panel header",
+        "Content Browser right-click menu: Add > Systems entry and its System tiles"
+      ]
+    },
+    {
+      "file": "Contol_Systems Logo.svg",
+      "url": "assets/ethri-logos/Contol_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/contol-systems-logo.png",
+      "depicts": "Sliders and control knobs for input profiles and bindings",
+      "surfaces": [
+        "Content Browser header: Controls button (#controlsBtn)",
+        "Content Browser Control Profile tiles",
+        "Controls & Controllers panel header",
+        "Content Browser right-click menu: Add > Systems entry and its System tiles"
+      ]
+    },
+    {
+      "file": "Contoler_Systems Logo.svg",
+      "url": "assets/ethri-logos/Contoler_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/contoler-systems-logo.png",
+      "depicts": "Controller D-pad and buttons for Gamepad and Phone/Touch controllers",
+      "surfaces": [
+        "Controls & Controllers panel: Controller tab and Gamepad/Touch header",
+        "Phone / Touch virtual controller overlay profile pill",
+        "Content Browser right-click menu: Add > Systems entry and its System tiles"
+      ]
+    },
+    {
+      "file": "Crowd_ Systems _OR Crowd Ai logo.svg",
+      "url": "assets/ethri-logos/Crowd_ Systems _OR Crowd Ai logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/crowd-systems-or-crowd-ai-logo.png",
+      "depicts": "Group of crowd pawns with AI/network indicator",
+      "surfaces": [
+        "Content Browser header: Crowd button (#crowdBtn)",
+        "Crowd Generator panel header",
+        "Content Browser right-click menu: Add > Systems entry and its System tiles"
+      ]
+    },
+    {
+      "file": "Systems logo.svg",
+      "url": "assets/ethri-logos/Systems logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/systems-logo.png",
+      "depicts": "Interconnected systems gear/nodes icon used for Procedural Content Generation (PCG)",
+      "surfaces": [
+        "Content Browser header: PCG button (#pcgBtn)",
+        "PCG Generator panel header",
+        "Content Browser right-click menu: Add > Systems (submenu) and Procedural Generation (PCG) System tiles"
+      ]
+    },
+    {
+      "file": "Smart Ui_Systems Logo.svg",
+      "url": "assets/ethri-logos/Smart Ui_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/smart-ui-systems-logo.png",
+      "depicts": "UI layout window with sparkle for AI-assisted Smart UI generation",
+      "surfaces": [
+        "Content Browser header: Smart UI button (#smartUiBtn)",
+        "Content Browser Game UI tiles",
+        "Smart UI panel header",
+        "Content Browser right-click menu: Add > Systems entry and its System tiles"
+      ]
+    },
+    {
+      "file": "Multi-Player_Systems Logo.svg",
+      "url": "assets/ethri-logos/Multi-Player_Systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/multi-player-systems-logo.png",
+      "intendedFutureFeature": "Multi-Player Systems",
+      "surfaces": [
+        "Content Browser right-click menu: Add > Systems > Multiplayer System, and Multiplayer System tiles"
+      ]
+    },
+    {
+      "file": "particle Systems logo.svg",
+      "url": "assets/ethri-logos/particle Systems logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/particle-systems-logo.png",
+      "intendedFutureFeature": "Particle Systems",
+      "depicts": "Glowing particles/sparks icon for Ethri Particle Systems (Emitter and Hair)",
+      "surfaces": [
+        "Right-side toolbar: Particle Settings button (#psysRailBtn)",
+        "Topbar menu: Add > Systems > Particle System",
+        "Content Browser right-click menu: Add > Systems > Particle System, and Particle System asset tiles"
+      ]
+    }
+  ],
+  "reserved": [
+    {
+      "file": "Ai Game Systems logo.svg",
+      "url": "assets/ethri-logos/Ai Game Systems logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/ai-game-systems-logo.png",
+      "intendedFutureFeature": "AI Game Systems (AI-driven game system blueprints)"
+    },
+    {
+      "file": "In game screens systems Logo.svg",
+      "url": "assets/ethri-logos/In game screens systems Logo.svg",
+      "uiUrl": "assets/ethri-logos/ui/in-game-screens-systems-logo.png",
+      "intendedFutureFeature": "In-game screens / menus (HUD, UI screens)"
+    }
+  ]
+}

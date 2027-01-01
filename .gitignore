@@ -5,3 +5,28 @@ autosave/
 
 __pycache__/
 *.pyc
+
+# Credentials and private keys (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials.json
+client_secret*.json
+service-account*.json
+.npmrc
+
+# Local environments, downloaded models, generated data and test output
+.venv/
+venv/
+node_modules/
+.cache/
+/meshforge-proto/models/
+/meshforge-proto/third_party/
+*.npz
+*.ckpt
+*.safetensors
+*.onnx
+test-results*/

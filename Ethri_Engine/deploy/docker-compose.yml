@@ -1,0 +1,28 @@
+# One-command local Docker or self-hosted VPS setup for the Ethri multiplayer server.
+# From the meshforge-proto folder:
+#   docker compose -f deploy/docker-compose.yml up --build
+# Then open http://localhost:8080/?mp=1   (the container also serves the Ethri web client)
+services:
+  ethri-multiplayer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ethri-multiplayer:local
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      ETHRI_MP_SERVE_CLIENT: "1"
+      ETHRI_MP_MAX_ROOMS: "${ETHRI_MP_MAX_ROOMS:-3}"
+      ETHRI_MP_MAX_PLAYERS_PER_ROOM: "${ETHRI_MP_MAX_PLAYERS_PER_ROOM:-20}"
+      ETHRI_MP_TICK_HZ: "${ETHRI_MP_TICK_HZ:-20}"
+      ETHRI_MP_IDLE_TIMEOUT_S: "${ETHRI_MP_IDLE_TIMEOUT_S:-30}"
+      ETHRI_MP_SERVER_NAME: "${ETHRI_MP_SERVER_NAME:-Ethri Town Square}"
+      ETHRI_MP_REGION: "${ETHRI_MP_REGION:-local}"
+      ETHRI_MP_ALLOWED_ORIGINS: "${ETHRI_MP_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,https://localhost,https://127.0.0.1,https://eitrion-meshforge-waitlist.ai.studio}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
